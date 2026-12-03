@@ -763,6 +763,7 @@ function render(){
   else if(S.tab==='dials') v.innerHTML=viewDials();
   else v.innerHTML=viewUni();
   v.className='view';
+  if(S.tab==='ledger'){ const sa=$('#sel-all'); if(sa){ const rows=filteredLedger(); const n=rows.filter(r=>S.sel.has(r.id)).length; sa.indeterminate = n>0 && n<rows.length; } }
   if(S.tab==='ew') wireEWChart();
   if(S.tab==='dials') wireAVFI();
   if(S.tab==='uni') wireRecordForm();
@@ -1860,7 +1861,7 @@ routeFromHash();
 tickCountdown();
 cdTimer=setInterval(tickCountdown,1000);
 window.addEventListener('hashchange', routeFromHash);
-window.__smh={ get S(){return S;}, get WATCH(){return WATCH;}, setTab, weeklySeries, meterIndex, countdownText, filteredLedger, loadOf, stateOf, avfiPure, mulberry32, validateImport, P1_TARGET, LS_KEY };
+window.__smh={ get S(){return S;}, get WATCH(){return WATCH;}, setTab, weeklySeries, meterIndex, countdownText, filteredLedger, loadOf, stateOf, avfiPure, mulberry32, validateImport, applyImport, exportJSON, moveRecord, dragReorder, deleteFinding, P1_TARGET, LS_KEY };
 </script>
 </body>
 </html>
