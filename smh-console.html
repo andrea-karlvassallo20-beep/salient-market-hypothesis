@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SALIENT — SMH Theory Assembly Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --abyss:#070d15; --bg:#0b1420; --surface:#101c2c; --surface2:#152438; --overlay:#1a2c44;
+  --line:#22384f; --line2:#2e4a66; --txt:#e9f1f8; --dim:#9db0c4; --faint:#6d8098;
+  --teal:#2fe6c3; --amber:#ffb224; --red:#ff4d5e; --blue:#5ea0ff; --violet:#a97fff;
+  --magenta:#f471b5; --green:#8fe388; --cyan:#4fd2ff; --paper:#f0e7d8;
+  --rail:236px; --topbar:60px;
+  --fd:'Space Grotesk',system-ui,sans-serif;
+  --fm:'IBM Plex Mono',ui-monospace,monospace;
+  --fs:'Fraunces',Georgia,serif;
+}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2e4a66 #0b1420}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{
+  background:var(--abyss); color:var(--txt); font-family:var(--fd); font-size:14px; line-height:1.5;
+  overflow-x:hidden; min-height:100vh;
+}
+body::before{
+  content:''; position:fixed; inset:0; z-index:-6; pointer-events:none;
+  background:
+    radial-gradient(1100px 720px at 86% -12%, rgba(169,127,255,.16), transparent 62%),
+    radial-gradient(950px 680px at -12% 112%, rgba(47,230,195,.13), transparent 60%),
+    radial-gradient(700px 500px at 50% 50%, rgba(11,20,32,.0), transparent 70%),
+    linear-gradient(158deg,#0b1420 0%,#0a111d 52%,#081019 100%);
+}
+.blob{position:fixed; border-radius:50%; filter:blur(95px); z-index:-5; pointer-events:none}
+.blob-a{width:480px;height:480px;right:-130px;top:-90px;background:rgba(169,127,255,.17);animation:drift 26s ease-in-out infinite alternate}
+.blob-b{width:540px;height:540px;left:-170px;bottom:-150px;background:rgba(47,230,195,.14);animation:drift 34s ease-in-out infinite alternate-reverse}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-70px,46px) scale(1.16)}}
+.isobars{
+  position:fixed; inset:-25%; z-index:-4; pointer-events:none;
+  background:repeating-radial-gradient(circle at 78% 16%, rgba(94,160,255,.055) 0 1px, transparent 1px 92px);
+}
+.grain{
+  position:fixed; inset:0; z-index:-3; pointer-events:none; opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.7'/></svg>");
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0b1420}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--teal),var(--blue));border-radius:6px;border:2px solid #0b1420}
+::-webkit-scrollbar-thumb:hover{background:var(--amber);border:2px solid #0b1420}
+::-webkit-scrollbar-corner{background:#0b1420}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:4px}
+button{font-family:var(--fd);cursor:pointer}
+input,select,textarea{font-family:var(--fd);color:var(--txt);background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:13px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
+.mono{font-family:var(--fm)}
+.serif{font-family:var(--fs)}
+.dim{color:var(--dim)} .faint{color:var(--faint)}
+
+/* ---------- top bar ---------- */
+#topbar{
+  position:fixed; top:0; left:0; right:0; height:var(--topbar); z-index:60;
+  display:flex; align-items:center; gap:14px; padding:0 16px;
+  background:rgba(11,20,32,.88); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.tb-logo{display:flex;align-items:center;flex-shrink:0}
+.brand{line-height:1.05;user-select:none}
+.brand-name{font-weight:700;font-size:17px;letter-spacing:.14em}
+.brand-name .ti{color:var(--teal)}
+.brand-sub{font-family:var(--fm);font-size:10px;color:var(--dim);letter-spacing:.08em;margin-top:2px}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  font-family:var(--fm);font-size:11px;padding:5px 10px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--surface);color:var(--dim);
+}
+.chip-countdown{color:var(--amber);border-color:rgba(255,178,36,.45);background:rgba(255,178,36,.08)}
+.chip-countdown.due{color:var(--red);border-color:rgba(255,77,94,.55);background:rgba(255,77,94,.10)}
+.chip-countdown.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,178,36,.35)}50%{box-shadow:0 0 0 6px rgba(255,178,36,0)}}
+.chip-paper{color:var(--red);border-color:rgba(255,77,94,.55);background:rgba(255,77,94,.10);font-weight:600}
+.chip-session{color:var(--dim)}
+.icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);
+  background:var(--surface);color:var(--dim);
+}
+.icon-btn:hover{color:var(--teal);border-color:var(--teal)}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:9px;
+  border:1px solid rgba(47,230,195,.55);background:rgba(47,230,195,.12);color:var(--teal);
+  font-weight:600;font-size:13px;
+}
+.btn-primary:hover{background:rgba(47,230,195,.22);box-shadow:0 0 14px rgba(47,230,195,.25)}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;
+  border:1px solid var(--line2);background:var(--surface2);color:var(--txt);font-size:12.5px;font-weight:500;
+}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.danger{border-color:rgba(255,77,94,.5);color:var(--red)}
+.btn.danger:hover{background:rgba(255,77,94,.12)}
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;
+  border:1px solid var(--line);background:transparent;color:var(--dim);font-size:12px;
+}
+.btn-ghost:hover{color:var(--amber);border-color:var(--amber)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- rail ---------- */
+#rail{
+  position:fixed; top:var(--topbar); left:0; bottom:0; width:var(--rail); z-index:50;
+  display:flex; flex-direction:column; gap:4px; padding:14px 10px;
+  background:rgba(11,20,32,.82); backdrop-filter:blur(8px); border-right:1px solid var(--line);
+}
+.rail-link{
+  position:relative; display:flex; align-items:center; gap:11px; padding:10px 10px; border-radius:10px;
+  color:var(--dim); text-decoration:none; border-left:3px solid transparent;
+}
+.rail-link:hover{background:var(--surface);color:var(--txt)}
+.rail-link .ric{flex-shrink:0;display:flex}
+.rail-link.active{background:var(--surface2);color:var(--txt);border-left-color:var(--lc);box-shadow:-3px 0 14px -4px var(--lc)}
+.rail-link.active .ric{color:var(--lc)}
+.rail-label{font-weight:600;font-size:13.5px;line-height:1.1}
+.rail-sub{font-family:var(--fm);font-size:9.5px;color:var(--faint);margin-top:2px;line-height:1.25}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:4px 6px 2px}
+.rail-note{font-family:var(--fm);font-size:9.5px;color:var(--faint);line-height:1.5;border-top:1px solid var(--line);padding-top:8px}
+
+/* ---------- main ---------- */
+#main{margin-left:var(--rail);padding:calc(var(--topbar) + 22px) 26px 70px}
+.wrap{max-width:1560px;margin:0 auto}
+.view{animation:viewIn .34s ease both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rise{animation:rise .5s cubic-bezier(.22,.9,.3,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.view-head{margin-bottom:18px}
+.kicker{font-family:var(--fm);font-size:11px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
+.view-head h1{font-size:30px;font-weight:700;margin:6px 0 8px;letter-spacing:-.01em}
+.lede{color:var(--dim);max-width:820px;font-size:14.5px}
+.section-title{font-family:var(--fm);font-size:11px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin:26px 0 12px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* ---------- cards & grids ---------- */
+.card{
+  background:linear-gradient(180deg,rgba(21,36,56,.75),rgba(16,28,44,.75));
+  border:1px solid var(--line);border-radius:14px;padding:16px;
+}
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:900px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1500px){.kpi-grid{grid-template-columns:repeat(6,1fr)}}
+.kpi .k-label{font-family:var(--fm);font-size:10.5px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.kpi .k-value{font-size:26px;font-weight:700;margin:6px 0 2px}
+.kpi .k-sub{font-family:var(--fm);font-size:10.5px;color:var(--faint);line-height:1.45}
+.grid{display:grid;gap:12px}
+.grid-2{grid-template-columns:1fr}
+@media(min-width:900px){.grid-2{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1500px){.grid-2{grid-template-columns:repeat(4,1fr)}}
+.grid-auto{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:700px){.grid-auto{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.grid-auto{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1500px){.grid-auto{grid-template-columns:repeat(5,1fr)}}
+
+/* ---------- chips ---------- */
+.chip-status{
+  display:inline-flex;align-items:center;gap:6px;font-family:var(--fm);font-size:10px;font-weight:600;
+  letter-spacing:.06em;padding:3px 9px;border-radius:999px;border:1px solid;background:var(--surface);
+  white-space:nowrap;
+}
+.chip-status::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip-cls{font-family:var(--fm);font-size:10px;padding:2px 7px;border-radius:6px;border:1px solid var(--line2);color:var(--dim);background:var(--surface)}
+
+/* ---------- banners ---------- */
+.banner{border-radius:12px;padding:13px 16px;border:1px solid;font-size:13.5px;line-height:1.55}
+.banner.info{border-color:rgba(94,160,255,.4);background:rgba(94,160,255,.08);color:#cfe2ff}
+.banner.danger{border-color:rgba(255,77,94,.45);background:rgba(255,77,94,.09);color:#ffd3d8}
+.banner.law{border-color:rgba(169,127,255,.4);background:rgba(169,127,255,.07);color:#e4dbff}
+.banner.amber{border-color:rgba(255,178,36,.4);background:rgba(255,178,36,.07);color:#ffe3b0}
+.banner .b-tag{font-family:var(--fm);font-size:10px;letter-spacing:.18em;font-weight:600;display:block;margin-bottom:4px;text-transform:uppercase}
+
+/* ---------- state ladder ---------- */
+.ladder{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.ladder-card{position:relative;border-radius:14px;padding:18px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.ladder-card::before{content:'';position:absolute;inset:0;pointer-events:none}
+.ladder-card.dormant::before{background:radial-gradient(220px 120px at 50% 0%,rgba(109,128,152,.14),transparent 70%)}
+.ladder-card.armed{border-color:rgba(255,178,36,.5)}
+.ladder-card.armed::before{background:radial-gradient(260px 140px at 50% 0%,rgba(255,178,36,.22),transparent 70%)}
+.ladder-card.imminent{border-color:rgba(47,230,195,.6);box-shadow:0 0 24px -6px rgba(47,230,195,.45)}
+.ladder-card.imminent::before{background:radial-gradient(280px 150px at 50% 0%,rgba(47,230,195,.26),transparent 70%)}
+.ladder-card h3{margin:0 0 6px;font-size:16px;letter-spacing:.06em}
+.ladder-card p{margin:0;color:var(--dim);font-size:13px}
+.ladder-card .pb{font-family:var(--fm);font-size:11px;margin-top:10px}
+.ladder-card.dormant h3{color:var(--faint)} .ladder-card.dormant .pb{color:var(--faint)}
+.ladder-card.armed h3{color:var(--amber)} .ladder-card.armed .pb{color:var(--amber)}
+.ladder-card.imminent h3{color:var(--teal)} .ladder-card.imminent .pb{color:var(--teal)}
+.ladder-arrow{align-self:center;color:var(--faint);font-size:20px}
+.ladder-note{font-family:var(--fm);font-size:11px;color:var(--dim);margin-top:12px;line-height:1.6}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:rgba(16,28,44,.6)}
+table.tbl{border-collapse:collapse;width:100%;min-width:860px}
+.tbl th{
+  font-family:var(--fm);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);
+  text-align:left;padding:10px 12px;border-bottom:1px solid var(--line2);background:var(--surface);white-space:nowrap;
+  position:sticky;top:0;
+}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:rgba(47,230,195,.05)}
+.tbl tr.ins-before td{box-shadow:inset 0 2px 0 var(--teal)}
+.tbl tr.ins-after td{box-shadow:inset 0 -2px 0 var(--teal)}
+.tbl tr.killed-row td.title-cell{border-left:3px solid var(--red)}
+.tbl tr.null-row td.title-cell{border-left:3px solid var(--magenta)}
+.tbl .id-cell{font-family:var(--fm);color:var(--cyan);font-size:12px}
+.tbl .title-cell{white-space:normal;min-width:220px;font-weight:600}
+.tbl .title-cell .fam{display:block;font-family:var(--fm);font-size:9.5px;color:var(--faint);font-weight:400;margin-top:2px;letter-spacing:.08em}
+.tbl .effect-cell{font-family:var(--fm);font-size:11px;color:var(--dim);max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.tbl .date-cell{font-family:var(--fm);font-size:11px;color:var(--faint)}
+.grip{color:var(--faint);cursor:grab;font-family:var(--fm);font-size:12px;user-select:none}
+.row-move{background:none;border:none;color:var(--faint);font-size:10px;padding:1px 3px;border-radius:4px;line-height:1}
+.row-move:hover{color:var(--teal)}
+input[type=checkbox]{accent-color:var(--teal);width:15px;height:15px;cursor:pointer}
+
+/* ---------- flag tiles & sparks ---------- */
+.flags{display:inline-flex;gap:4px}
+.flag-tile{
+  width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--fm);font-size:10px;font-weight:600;border:1px solid var(--line);color:var(--faint);background:var(--surface);
+}
+.flag-tile.lit{color:#06231d;background:var(--teal);border-color:var(--teal)}
+.flag-tile.lit-e{color:#2b1c02;background:var(--amber);border-color:var(--amber)}
+.state-pill{font-family:var(--fm);font-size:10px;font-weight:600;letter-spacing:.08em;padding:3px 9px;border-radius:999px;border:1px solid;white-space:nowrap}
+.state-dormant{color:var(--faint);border-color:var(--line2)}
+.state-armed{color:var(--amber);border-color:rgba(255,178,36,.5);background:rgba(255,178,36,.08)}
+.state-imminent{color:var(--teal);border-color:rgba(47,230,195,.55);background:rgba(47,230,195,.1)}
+
+/* ---------- pills / toggles ---------- */
+.pill{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line2);background:var(--surface);color:var(--dim);font-size:12px;font-weight:500;user-select:none;
+}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.pill.on{color:var(--txt);border-color:var(--pc,var(--teal));background:rgba(47,230,195,.1)}
+.pill.on .dot{background:var(--pc,var(--teal));box-shadow:0 0 8px var(--pc,var(--teal))}
+.pill:hover{border-color:var(--pc,var(--teal))}
+
+/* ---------- ledger toolbar ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.toolbar .search{flex:1 1 220px;min-width:180px}
+.status-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.schip{
+  font-family:var(--fm);font-size:10px;font-weight:600;letter-spacing:.05em;padding:5px 11px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--surface);color:var(--dim);cursor:pointer;
+}
+.schip.on{color:#06231d;background:var(--sc);border-color:var(--sc)}
+.schip.on{color:var(--sc);background:rgba(255,255,255,.04)}
+.saved-views{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.sv-chip{
+  display:inline-flex;align-items:center;gap:7px;font-family:var(--fm);font-size:11px;padding:5px 11px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--surface);color:var(--dim);cursor:pointer;
+}
+.sv-chip.active{color:var(--blue);border-color:var(--blue);background:rgba(94,160,255,.1)}
+.sv-chip .x{background:none;border:none;color:var(--faint);font-size:12px;padding:0 2px;line-height:1}
+.sv-chip .x:hover{color:var(--red)}
+.result-line{font-family:var(--fm);font-size:11px;color:var(--faint);margin:8px 2px}
+.bulk-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:9px 12px;border-radius:10px;
+  border:1px solid rgba(94,160,255,.45);background:rgba(94,160,255,.09);color:#cfe2ff;font-size:12.5px;
+  animation:viewIn .25s ease both;
+}
+
+/* ---------- drawer ---------- */
+#veil{position:fixed;inset:0;background:rgba(4,8,14,.6);opacity:0;pointer-events:none;transition:opacity .3s;z-index:80}
+#veil.on{opacity:1;pointer-events:auto}
+#drawer{
+  position:fixed;top:0;right:0;bottom:0;width:480px;max-width:100vw;z-index:90;
+  background:linear-gradient(180deg,#101c2c,#0d1726);border-left:1px solid var(--line2);
+  transform:translateX(105%);transition:transform .38s cubic-bezier(.22,.9,.3,1);
+  display:flex;flex-direction:column;box-shadow:-18px 0 50px rgba(0,0,0,.5);
+}
+#drawer.open{transform:none}
+#drawer-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
+#drawer-head .d-title{font-weight:700;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drawer-body{flex:1;overflow-y:auto;padding:16px}
+.d-section{margin-bottom:18px}
+.d-label{font-family:var(--fm);font-size:10px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;margin-bottom:6px}
+.d-block{border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.55;border:1px solid var(--line);background:var(--surface);color:var(--dim)}
+.d-block.effect{font-family:var(--fm);font-size:12px;color:var(--teal);border-color:rgba(47,230,195,.35);background:rgba(47,230,195,.06)}
+.d-block.kill{border-color:rgba(255,77,94,.4);background:rgba(255,77,94,.07);color:#ffc9cf}
+.d-block.wave{font-family:var(--fs);font-style:italic;color:var(--violet);border-color:rgba(169,127,255,.4);background:rgba(169,127,255,.06);font-size:14px}
+.d-foot{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line);flex-shrink:0;flex-wrap:wrap}
+.form-field{margin-bottom:13px}
+.form-field label{display:block;font-family:var(--fm);font-size:10px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-bottom:5px}
+.form-field input,.form-field select,.form-field textarea{width:100%}
+.form-field textarea{min-height:64px;resize:vertical;font-size:12.5px}
+.err{color:var(--red);font-family:var(--fm);font-size:10.5px;margin-top:4px;display:none}
+.err.on{display:block}
+.cls-pills{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:120;display:flex;flex-direction:column;gap:9px;max-width:min(420px,92vw)}
+.toast{
+  display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:11px;font-size:12.5px;
+  background:var(--overlay);border:1px solid var(--line2);color:var(--txt);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toastIn .3s cubic-bezier(.22,.9,.3,1) both;
+}
+.toast.out{animation:toastOut .3s ease both}
+.toast.danger{border-color:rgba(255,77,94,.55);background:rgba(60,16,24,.92);color:#ffd3d8}
+.toast .t-undo{background:none;border:1px solid var(--amber);color:var(--amber);border-radius:7px;font-family:var(--fm);font-size:11px;font-weight:600;padding:4px 10px}
+.toast .t-undo:hover{background:rgba(255,178,36,.15)}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateX(40px)}}
+
+/* ---------- EW chart ---------- */
+.chart-wrap{position:relative;border:1px solid var(--line);border-radius:14px;background:rgba(11,20,32,.65);padding:10px}
+.chart-prov{font-family:var(--fm);font-size:10px;letter-spacing:.14em;color:var(--amber);margin:2px 4px 8px;text-transform:uppercase}
+#ew-tip{
+  position:absolute;pointer-events:none;display:none;z-index:5;min-width:150px;
+  background:rgba(10,18,29,.95);border:1px solid var(--line2);border-radius:9px;padding:8px 10px;
+  font-family:var(--fm);font-size:10.5px;color:var(--txt);box-shadow:0 8px 24px rgba(0,0,0,.55);
+}
+#ew-tip .tt-d{color:var(--amber);margin-bottom:3px}
+#ew-tip .tt-l{color:var(--violet)}
+.ew-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.seg button{background:var(--surface);border:none;color:var(--dim);font-family:var(--fm);font-size:11px;padding:6px 12px}
+.seg button.on{background:rgba(169,127,255,.18);color:var(--violet)}
+.proto-progress{height:6px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:12px 0}
+.proto-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--teal));border-radius:4px;transition:width .4s ease}
+.proto-step-title{font-size:16px;font-weight:600;margin:4px 0 10px}
+.anchor-bar{position:relative;height:34px;border-radius:9px;background:linear-gradient(90deg,rgba(109,128,152,.25),rgba(255,178,36,.3) 55%,rgba(47,230,195,.35));border:1px solid var(--line2);margin:8px 0}
+.anchor-bar .tick{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--dim)}
+.anchor-bar .tick span{position:absolute;top:-16px;left:-14px;font-family:var(--fm);font-size:9.5px;color:var(--dim)}
+.anchor-bar .marker{position:absolute;top:-7px;width:3px;height:46px;background:var(--txt);border-radius:2px;box-shadow:0 0 10px rgba(233,241,248,.7)}
+.dial-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--surface)}
+.dial-row .hot{color:var(--teal);font-weight:600}
+.dial-row .cold{color:var(--faint)}
+.mini-rank{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:11.5px;padding:5px 8px;border-bottom:1px solid var(--line)}
+.mini-rank:last-child{border-bottom:none}
+
+/* ---------- dials ---------- */
+.trig-card{border-top:3px solid var(--tc,var(--teal))}
+.dial-card{border-top:3px solid var(--violet)}
+.dial-card .wave-use{font-family:var(--fs);font-style:italic;color:var(--violet);font-size:13.5px;margin-top:8px;line-height:1.5}
+.avfi-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:1100px){.avfi-grid{grid-template-columns:1fr 1fr}}
+.regime-matrix{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.regime-cell{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-family:var(--fm);font-size:11px;color:var(--faint);background:var(--surface)}
+.regime-cell.active{color:var(--rc);border-color:var(--rc);background:rgba(255,255,255,.03);box-shadow:0 0 16px -4px var(--rc);font-weight:600}
+.out-tile{border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;background:var(--surface)}
+.out-tile .o-v{font-size:22px;font-weight:700;font-family:var(--fm)}
+.out-tile .o-l{font-family:var(--fm);font-size:9.5px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;margin-top:3px}
+input[type=range]{accent-color:var(--amber);width:100%}
+.sgn-toggle{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.sgn-toggle button{background:var(--surface);border:none;color:var(--dim);font-family:var(--fm);font-size:11.5px;padding:6px 13px}
+.sgn-toggle button.on{background:rgba(255,178,36,.18);color:var(--amber);font-weight:600}
+
+/* ---------- unification ---------- */
+.meter{height:26px;border-radius:8px;overflow:hidden;display:flex;border:1px solid var(--line2);background:var(--surface)}
+.meter-seg{height:100%;transition:width .6s cubic-bezier(.22,.9,.3,1);min-width:0}
+.meter-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;font-family:var(--fm);font-size:10.5px;color:var(--dim)}
+.meter-legend .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.gate-row{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface);margin-bottom:8px}
+.gate-ico{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:12px;font-weight:700;border:1px solid}
+.gate-row.pass .gate-ico{color:var(--teal);border-color:var(--teal)}
+.gate-row.wait .gate-ico{color:var(--amber);border-color:var(--amber)}
+.gate-row.lock .gate-ico{color:var(--red);border-color:var(--red)}
+.gate-row.openp .gate-ico{color:var(--violet);border-color:var(--violet)}
+.gate-row .g-name{font-weight:600;font-size:13.5px}
+.gate-row .g-desc{font-size:12px;color:var(--dim);margin-top:2px;line-height:1.5}
+.chapter{border-left:3px solid var(--paper);padding:4px 0 4px 16px;margin-bottom:22px}
+.chapter h3{font-family:var(--fs);font-weight:600;font-size:20px;color:var(--paper);margin:0 0 8px}
+.chapter p{font-family:var(--fs);font-size:15px;line-height:1.65;color:#ddd3bf;margin:0 0 10px;max-width:840px}
+.kill-line{font-family:var(--fm);font-size:10.5px;color:var(--red);line-height:1.5}
+.cite-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cite-chip{font-family:var(--fm);font-size:10.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--cyan);cursor:pointer}
+.cite-chip:hover{border-color:var(--cyan);box-shadow:0 0 10px -2px rgba(79,210,255,.5)}
+.record-log{max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:rgba(11,20,32,.6);padding:10px 12px}
+.rec-entry{display:flex;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:12.5px;align-items:baseline}
+.rec-entry:last-child{border-bottom:none}
+.rec-entry .r-t{font-family:var(--fm);font-size:10.5px;color:var(--faint);white-space:nowrap}
+.rec-entry .r-ses{font-family:var(--fm);font-size:10px;color:var(--blue);white-space:nowrap}
+.rec-type{font-family:var(--fm);font-size:9px;font-weight:600;letter-spacing:.08em;padding:2px 7px;border-radius:5px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
+.honest-neg li{margin-bottom:7px;color:#ffc9cf;font-size:13px;line-height:1.5}
+
+/* ---------- misc ---------- */
+.empty-state{font-family:var(--fs);font-style:italic;font-size:17px;color:var(--dim);text-align:center;padding:40px 20px}
+.div3{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:900px){.div3{grid-template-columns:repeat(3,1fr)}}
+.div3 .card h3{margin:0 0 6px;font-size:14.5px}
+.div3 .card p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.55}
+.card.wave{border-color:rgba(169,127,255,.45)} .card.wave h3{color:var(--violet)}
+.card.smh{border-color:rgba(47,230,195,.45)} .card.smh h3{color:var(--teal)}
+.card.nobody{border-color:rgba(255,77,94,.5)} .card.nobody h3{color:var(--red)}
+.div3-sub{font-size:12px;color:var(--faint);margin-top:10px;font-style:italic}
+.dl-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:900px){.dl-grid{grid-template-columns:repeat(2,1fr)}}
+.law-list{margin:0;padding-left:0;list-style:none}
+.law-list li{padding:7px 0 7px 26px;position:relative;color:var(--dim);font-size:13px;line-height:1.55;border-bottom:1px solid var(--line)}
+.law-list li:last-child{border-bottom:none}
+.law-list li::before{content:'◆';position:absolute;left:4px;color:var(--violet);font-size:9px;top:11px}
+.law-list b{color:var(--txt)}
+.help-contract{font-family:var(--fm);font-size:11px;background:var(--abyss);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;white-space:pre;color:var(--dim);line-height:1.55}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  :root{--rail:66px}
+  #rail{padding:12px 8px}
+  .rail-label,.rail-sub,.rail-note{display:none}
+  .rail-link{justify-content:center;padding:11px 0}
+  .rail-foot{align-items:center}
+  .rail-foot .btn-ghost span.bl{display:none}
+}
+@media (max-width:760px){
+  #rail{
+    top:var(--topbar);left:0;right:0;bottom:auto;width:auto;height:54px;flex-direction:row;
+    overflow-x:auto;overflow-y:hidden;border-right:none;border-bottom:1px solid var(--line);padding:6px 8px;gap:6px;
+  }
+  .rail-link{flex:0 0 auto;padding:8px 12px}
+  .rail-label{display:block;font-size:12px}
+  .rail-sub,.rail-foot{display:none}
+  #main{margin-left:0;padding:calc(var(--topbar) + 54px + 16px) 14px 60px}
+  .view-head h1{font-size:24px}
+  #drawer{width:100vw}
+  .tb-right .chip-session,.tb-right .btn-label,.tb-right .chip-countdown .cd-extra{display:none}
+  .ladder{grid-template-columns:1fr}
+  .ladder-arrow{transform:rotate(90deg);justify-self:center}
+  .brand-sub{display:none}
+}
+@media (max-width:560px){
+  .chip-countdown{font-size:9px;padding:4px 7px}
+  .chip-paper{font-size:9px;padding:4px 7px}
+  .brand-name{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="blob blob-a"></div>
+<div class="blob blob-b"></div>
+<div class="isobars"></div>
+<div class="grain"></div>
+
+<header id="topbar">
+  <div class="tb-logo" aria-hidden="true">
+    <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+      <path d="M20 2.5 35 11v18L20 37.5 5 29V11L20 2.5Z" stroke="#2fe6c3" stroke-width="2" fill="rgba(47,230,195,.07)"/>
+      <path d="M7 24c3-8 6-8 9 0s6 8 9 0 5-7 8-3" stroke="#a97fff" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <circle cx="30.5" cy="12.5" r="2.6" fill="#ffb224"/>
+    </svg>
+  </div>
+  <div class="brand">
+    <div class="brand-name">SAL<span class="ti">I</span>ENT</div>
+    <div class="brand-sub">SMH · THEORY ASSEMBLY CONSOLE</div>
+  </div>
+  <div class="tb-right">
+    <span class="chip chip-countdown pulse" id="cd-chip" data-countdown>P1 SCORING UNLOCKS IN —</span>
+    <span class="chip chip-paper" title="This console is a reading instrument. No live trading.">PAPER ONLY · NO LIVE TRADING</span>
+    <span class="chip chip-session">MAIN-CONV-73 · desk</span>
+    <button class="icon-btn" data-action="import-json" title="Import pipeline JSON" aria-label="Import pipeline JSON">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2v8m0 0 3-3M8 10 5 7M3 13h10"/></svg>
+    </button>
+    <button class="icon-btn" data-action="export-json" title="Export ledger JSON" aria-label="Export ledger JSON">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 10V2m0 0 3 3M8 2 5 5M3 13h10"/></svg>
+    </button>
+    <button class="icon-btn" data-action="drawer-help" title="Import contract & help" aria-label="Import contract and help">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v3.4M8 4.8v.2"/></svg>
+    </button>
+    <button class="btn-primary" data-action="register"><span aria-hidden="true">+</span><span class="btn-label">Register finding</span></button>
+  </div>
+</header>
+<input type="file" id="import-file" accept=".json,application/json" style="display:none" aria-hidden="true">
+
+<nav id="rail" aria-label="Views"></nav>
+
+<main id="main"><div class="wrap" id="view"></div></main>
+
+<div id="veil"></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-label="Detail drawer">
+  <div id="drawer-head"></div>
+  <div id="drawer-body"></div>
+</aside>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ================= utils ================= */
+const $  = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const todayISO = ()=>{ const d=new Date(); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); };
+const nowISO = ()=> new Date().toISOString().replace(/\.\d+Z$/,'Z');
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const fmtInt = n => Math.round(n).toLocaleString('en-US');
+const fmtP = p => p.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function quantile(arr,q){ const a=arr.slice().sort((x,y)=>x-y); const i=Math.min(a.length-1,Math.max(0,Math.floor(q*a.length))); return a[i]; }
+
+/* ================= constants ================= */
+const LS_KEY='smh_console_v1';
+const P1_TARGET = Date.UTC(2026,11,15); /* 2026-12-15T00:00:00Z */
+const STATUS = {
+  EARNED:      {label:'EARNED',                 color:'#2fe6c3'},
+  PROVISIONAL: {label:'SUPPORTED-PROVISIONAL',  color:'#ffb224'},
+  DISCOVERY:   {label:'SUPPORTED-ON-DISCOVERY', color:'#5ea0ff'},
+  REGISTERED:  {label:'REGISTERED',             color:'#9fb4d8'},
+  DESCRIPTIVE: {label:'DESCRIPTIVE',            color:'#8fa3b8'},
+  NULL:        {label:'NULL',                   color:'#f471b5'},
+  KILLED:      {label:'KILLED',                 color:'#ff4d5e'},
+  OPEN:        {label:'OPEN PROBLEM',            color:'#a97fff'}
+};
+const STATUS_ORDER=['EARNED','PROVISIONAL','DISCOVERY','REGISTERED','DESCRIPTIVE','OPEN','NULL','KILLED'];
+const FAMILIES=['compression','clocks','divergence','structure','ranking','triggers','EW adjunct','AVFI','cross-market','data integrity','validation','physics'];
+const CLASSES=['crypto','equities','FX','commodities','yields'];
+const ROUTES=['deck','ew','ledger','dials','uni'];
+const NAV=[
+  {tab:'deck',   label:'Storm Deck',  sub:'states · watch · ladder',   lc:'#2fe6c3', icon:'<path d="M3 13 8 8l3 3 5-6 4 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 17h18" stroke-linecap="round" opacity=".5"/>'},
+  {tab:'ew',     label:'EW Workspace',sub:'the count asks · SMH answers',lc:'#a97fff', icon:'<path d="M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0" stroke-linecap="round"/><path d="M2 7c2.5 3 5 3 7.5 0s5-3 7.5 0" stroke-linecap="round" opacity=".5"/>'},
+  {tab:'ledger', label:'Findings Ledger',sub:'heuristics · verdicts · kills',lc:'#5ea0ff', icon:'<path d="M4 4h12M4 8h12M4 12h8M4 16h10" stroke-linecap="round"/>'},
+  {tab:'dials',  label:'Measured Dials',sub:'measured frontier · AVFI',lc:'#ffb224', icon:'<circle cx="10" cy="10" r="7"/><path d="M10 10 14 6" stroke-linecap="round"/>'},
+  {tab:'uni',    label:'Unification', sub:'the theory, accumulating',   lc:'#f0e7d8', icon:'<circle cx="10" cy="10" r="2.2"/><ellipse cx="10" cy="10" rx="8" ry="3.4"/><ellipse cx="10" cy="10" rx="8" ry="3.4" transform="rotate(60 10 10)"/><ellipse cx="10" cy="10" rx="8" ry="3.4" transform="rotate(120 10 10)"/>'}
+];
+const IMPORT_CONTRACT = `{
+  "schema": "smh.console.v1",
+  "generated_utc": "ISO-8601",
+  "asof": {"crypto":"YYYY-MM-DD","equities":"YYYY-MM-DD"},
+  "ledger": [ {id,title,family,status,classes[],effect,mech,kill,wave,ses,date} ],
+  "watch":  [ {id,name,klass,asof,b2,quiet,young,slow,div,effort,seed,caveat} ],
+  "series": { "NQ1!": [ {t,o,h,l,c,v,volcomp_tercile} ] },
+  "triggers": [ {id,fires,precision_disc,precision_val,coverage,lead} ],
+  "sealed": {"p1_unlock_utc":"2026-12-15T00:00:00Z","spent":false}
+}`;
+
+/* ================= seed ledger (23 records) ================= */
+const SEED_LEDGER=[
+ {id:'F2-CLIM',title:'Exceptionality & climatology — the frozen null model',family:'validation',status:'EARNED',classes:['crypto','equities','FX','commodities','yields'],effect:'base rates 18.0% disc / 15.2% val (|z|≥3, 21-bar window)',mech:'per-instrument trailing-vol normalization, universe quantile, pre-set window; every hypothesis must beat this table at its own resolution',kill:'definition drift or failure to beat base rates demotes the claim to relabeled climatology',wave:'what counts as a big day for THIS instrument, from its own history — never a raw percentage.',ses:'MAIN-CONV-3b',date:'2026-11-23'},
+ {id:'H4-RENEW',title:'Renewal age clock — days since last |z|≥2 day',family:'clocks',status:'EARNED',classes:['crypto','equities'],effect:'inter-arrival structure replicated; short-gap state D≤2',mech:'strictly-past renewal age; the market keeps its own calendar',kill:'no incremental hazard info over own climatology at family alpha',wave:'the market\u2019s own time keeps overruling intuition.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'H6-SLOW',title:'Slow-formation reversal — the fast crowd is event-poorer',family:'structure',status:'EARNED',classes:['crypto','equities'],effect:'discovery ratio 0.592, robust z −9.21; most replicated finding',mech:'slow quiet grinds into new territory carry higher forward exceptional rates than fast formations; cluster-robust',kill:'sign flip or ratio ≥1 on sealed forward split',wave:'a wave-4 triangle or (b)-wave grind at the volatility floor is the measured primer of the next exceptional move.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'H1-QUIET',title:'Quiet compression — the loaded spring',family:'compression',status:'PROVISIONAL',classes:['crypto','equities'],effect:'A≥4 doubles window probability: 27% vs 14% at full load, 1–21 days',mech:'volatility in the instrument\u2019s own bottom tercile while the surface stays calm; rare combinations cause rare outcomes',kill:'no repeatable lift across classes, or proven a self-referential yardstick artifact',wave:'when the count says wave 4 is maturing and this dial is at the floor, the thrust is statistically near — in a window.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'H3-DIV',title:'The slow divergence — a fresh extreme the tape refuses to certify',family:'divergence',status:'DISCOVERY',classes:['crypto','equities'],effect:'1.22 lift disc; low face 1.298/1.214 vs high face 1.126/0.958',mech:'fresh 20-day extreme on unusually little work; direction-confirmed only on validation',kill:'re-tuned boundary without dated amendment, or lift vanishes on sealed data',wave:'Balan\u2019s 5th-wave divergences, Copsey\u2019s truncated weak (v), Williams\u2019 effort without result — read at wave-5 and C-wave candidates.',ses:'MAIN-CONV-50',date:'2026-11-24'},
+ {id:'H9-TWOPH',title:'Two-phase anticipation — compression holds while energy arrives',family:'triggers',status:'PROVISIONAL',classes:['crypto','equities'],effect:'T4 precision 0.232/0.268 vs base 0.180/0.152; fires ~5% of days',mech:'quiet still in place, effort just arrived; sharpest inside five days',kill:'precision falls to climatology on sealed ledger',wave:'the fuse lights while the lid is still on — the IMMINENT rung.',ses:'MAIN-CONV-50',date:'2026-11-24'},
+ {id:'H8-MAG',title:'Conditional magnitude — depth of pressure scales the release',family:'physics',status:'KILLED',classes:['crypto','equities'],effect:'KILLED TWICE — climatology is the terminal answer',mech:'the fuse carries no size message',kill:'executed; revival needs a new number and new pre-registration',wave:'leave magnitude to the wave\u2019s ratio ladders.',ses:'MAIN-CONV-46',date:'2026-11-22'},
+ {id:'H14-EWDIR',title:'EW direction family — impulse continuation vs corrective termination',family:'EW adjunct',status:'REGISTERED',classes:['crypto','equities'],effect:'USE-BLOCKED — no direction column until a forward-ledger claim',mech:'EW is the one lineage whose core content is directional; joint-test with the class flip (crypto down-curves stronger, equities up-curves stronger)',kill:'no incremental directional value at family alpha on sealed ledger',wave:'direction stays owned by the count; this is the only lawful road to a SMH direction column.',ses:'MAIN-CONV-53',date:'2026-11-24'},
+ {id:'H12-SLOWF',title:'The maturity dial — activity-clock speed over the formation window',family:'EW adjunct',status:'REGISTERED',classes:['crypto','equities'],effect:'slow state = slowf in frozen bottom tercile',mech:'mean activity-clock speed over the formation window of the current fresh 60-day extreme',kill:'no incremental value over H6',wave:'how OLD is the structure, in the market\u2019s own time.',ses:'MAIN-CONV-60',date:'2026-11-24'},
+ {id:'H15-XMKT',title:'Cross-market lead-lag — pressure transmits before prices move together',family:'cross-market',status:'REGISTERED',classes:['crypto','equities'],effect:'leader-salience covariate; graph pre-registered on discovery only',mech:'pressure transmits across venues before prices move together',kill:'no incremental value over the follower\u2019s own salience',wave:'watch the satellites before the home chart.',ses:'MAIN-CONV-53',date:'2026-11-24'},
+ {id:'AVFI-THR',title:'AVFI risk throttle — rule T, U3 sizing, reversal-down brake',family:'AVFI',status:'EARNED',classes:['equities'],effect:'measured job assignment: the risk throttle, nothing else',mech:'12-week trend gate × vol-target factor × 50% reversal-down throttle',kill:'fails to reduce drawdown contribution without killing the trend premium',wave:'the wave owns the target; the throttle owns the rope.',ses:'MAIN-CONV-40',date:'2026-11-21'},
+ {id:'AVFI-WK',title:'Weekly AVFI divergence & climax timers',family:'AVFI',status:'NULL',classes:['equities'],effect:'tested NULL on unsealed NQ data',mech:'weekly divergence/climax timers sampled at weekly resolution',kill:'executed at weekly resolution',wave:'the instinct was right; the weekly sampling of it was not.',ses:'MAIN-CONV-54',date:'2026-11-24'},
+ {id:'WHICH-1',title:'Own-habit ranking — the embarrassingly simple league table',family:'ranking',status:'EARNED',classes:['crypto','equities'],effect:'b2 own-habit rate; very hard to beat head-to-head',mech:'rank by how often an instrument usually does big things',kill:'loses to a pre-registered alternative on sealed forward split',wave:'cross-check the F7 weekly emission; crypto panel 2026-11-02 vs equities stale tail 2026-10-23 is binding.',ses:'MAIN-CONV-50',date:'2026-11-25'},
+ {id:'WHICH-2',title:'Loaded-flag composite vs own-habit — the humbling',family:'ranking',status:'NULL',classes:['crypto','equities'],effect:'lost head-to-head on every class and split; independent re-run confirmed',mech:'composite of loaded flags as a standalone ranker',kill:'executed as standalone ranker',wave:'rank by habit first; flags tell you WHEN inside the rank group, not WHICH above it.',ses:'MAIN-CONV-50',date:'2026-11-25'},
+ {id:'COMP-3',title:'Three-dial unweighted composite — modest, caveated ranking power',family:'ranking',status:'PROVISIONAL',classes:['crypto','equities'],effect:'beats volatility league table pairwise; control-handicap caveat',mech:'plain unweighted count of three surviving dials; no arbitrary weights ever',kill:'loses to honest control on sealed ledger',wave:'a count, not a weighting — the wave supplies the weights through its ratio ladders.',ses:'MAIN-CONV-50',date:'2026-11-25'},
+ {id:'T1-ENERGY',title:'Energy trigger — the wide net',family:'triggers',status:'DESCRIPTIVE',classes:['crypto','equities'],effect:'fires 14.5% · precision 0.187/0.189 · coverage 77/93% · lead 3',mech:'broad energy burst across the tape',kill:'n/a, frontier point not a claim',wave:'wide nets catch almost everything and say almost nothing.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'T2-RELVOL',title:'Relative-volume trigger — below climatology standalone',family:'triggers',status:'NULL',classes:['crypto','equities'],effect:'fires 33% · precision 0.160/0.150 ≤ base 0.180/0.152',mech:'relative volume measured against its own history',kill:'executed standalone',wave:'volume alone is not the tell; volume against the quiet that preceded it is.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'T3-QUIET8',title:'Quiet-8 trigger — the earliest practical anchor',family:'triggers',status:'PROVISIONAL',classes:['crypto','equities'],effect:'precision 0.263/0.268 · lift 1.46–1.53× · lead 4–6 bars · misses ~40%',mech:'eight compressed bars in the own floor tercile; IQR lead out to 12',kill:'precision falls to climatology or miss rate widens',wave:'read this when the count says the correction is maturing — a window, never a date.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'EAC-3',title:'Cross-sectional event clustering — the market mode',family:'cross-market',status:'DESCRIPTIVE',classes:['equities','crypto'],effect:'top 10 dates hold 24.9% of |z|≥4 events',mech:'architecture imported, never a hypothesis',kill:'n/a, descriptive architecture',wave:'respect the common mode.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'UNPRIMED',title:'The unprimed class — 41–51% of big days arrive with no warning',family:'physics',status:'OPEN',classes:['crypto','equities'],effect:'15 of 17 macro/news legs UNPRIMED; FTR-1 miss rates 41–51%',mech:'exogenous shocks arrive from states the price-volume composite does not flag; routes to the absent information layer',kill:'closes only with a measured pre-registered information-layer variable',wave:'the hiding is the edge; abstention is a named output state (A1–A6), never free-text hedging.',ses:'MAIN-CONV-46',date:'2026-11-23'},
+ {id:'SIGMA-SCALE',title:'Efficiency-vs-scale curve — scale dependence, not invariance',family:'physics',status:'DESCRIPTIVE',classes:['crypto','equities'],effect:'crypto 0.4199@H5 → 0.0675@H252; equities 0.4369 → 0.0735; ~1/√H',mech:'return-efficiency measured against horizon across classes',kill:'no scale-invariance claim licensed',wave:'fractal shape is real as description; it licenses no prediction.',ses:'MAIN-CONV-50',date:'2026-11-25'},
+ {id:'DEATH-TBL',title:'The death table — survivorship honesty mandate',family:'data integrity',status:'EARNED',classes:['crypto','equities'],effect:'mandatory before any cross-sectional conclusion',mech:'dead/delisted instruments must be fetched; rejects moved never deleted',kill:'any cross-sectional claim without it is void by programme law',wave:'the count must be read against the whole graveyard, not the survivors.',ses:'MAIN-CONV-20',date:'2026-11-20'},
+ {id:'P1-LEDGER',title:'Sealed forward prediction set P1 — the only proof object',family:'validation',status:'REGISTERED',classes:['crypto','equities'],effect:'SEALED · scoring first session after 2026-12-15 00:00 UTC',mech:'predictions frozen before the window; no second pass, no rescue',kill:'the scoring itself is the kill instrument',wave:'the wave\u2019s targets are scored against this ledger, nothing else.',ses:'MAIN-CONV-72',date:'2026-11-26'}
+];
+
+/* ================= seed watch / views / record ================= */
+const STALE='Equities stale tail 2026-10-23 vs crypto panel 2026-11-02 — calendar asymmetry is binding.';
+const SEED_WATCH=[
+ {id:'NQ1!',   name:'NASDAQ-100 E-mini',klass:'equities',  asof:'2026-10-23',b2:0.141, quiet:false,young:false,slow:true, div:true, effort:false,seed:11,home:true, caveat:STALE},
+ {id:'BTCUSDT',name:'Bitcoin',          klass:'crypto',    asof:'2026-11-02',b2:0.196, quiet:true, young:true, slow:true, div:false,effort:true, seed:22,caveat:''},
+ {id:'ETHUSDT',name:'Ethereum',         klass:'crypto',    asof:'2026-11-02',b2:0.188, quiet:true, young:false,slow:true, div:true, effort:false,seed:33,caveat:''},
+ {id:'DOGEUSDT',name:'Dogecoin',        klass:'crypto',    asof:'2026-11-02',b2:0.2857,quiet:false,young:true, slow:false,div:false,effort:true, seed:44,caveat:''},
+ {id:'LTCUSDT',name:'Litecoin',         klass:'crypto',    asof:'2026-11-02',b2:0.250, quiet:true, young:false,slow:true, div:false,effort:false,seed:55,caveat:''},
+ {id:'AVAXUSDT',name:'Avalanche',       klass:'crypto',    asof:'2026-11-02',b2:0.2143,quiet:true, young:true, slow:false,div:false,effort:false,seed:66,caveat:''},
+ {id:'DEU40',  name:'DAX',              klass:'equities',  asof:'2026-10-23',b2:0.132, quiet:false,young:false,slow:true, div:false,effort:false,seed:77,caveat:STALE},
+ {id:'NI225',  name:'Nikkei 225',       klass:'equities',  asof:'2026-10-23',b2:0.128, quiet:true, young:false,slow:false,div:true, effort:false,seed:88,caveat:STALE},
+ {id:'GC1!',   name:'Gold futures',     klass:'commodities',asof:'2026-10-23',b2:0.119, quiet:false,young:false,slow:true, div:false,effort:false,seed:99,caveat:'Commodities timing NULL — texture only, no timing claim.'}
+];
+const SEED_VIEWS=[
+ {id:'sv-all',   name:'All findings',     fixed:true, q:'',           status:[],                       family:'',      klass:'', sort:'manual'},
+ {id:'sv-earned',name:'Earned machinery', fixed:true, q:'',           status:['EARNED'],               family:'',      klass:'', sort:'status'},
+ {id:'sv-kill',  name:'Kill wall',        fixed:true, q:'',           status:['KILLED','NULL'],        family:'',      klass:'', sort:'status'},
+ {id:'sv-ew',    name:'EW adjunct',       fixed:true, q:'',           status:[],                       family:'EW adjunct', klass:'', sort:'manual'},
+ {id:'sv-open',  name:'Open problems',    fixed:true, q:'',           status:['OPEN','REGISTERED'],    family:'',      klass:'', sort:'status'}
+];
+const SEED_RECORD=[
+ {t:'2026-11-23',ses:'CONV-18',  type:'DESK',       text:'foundational smh_v1.md written from scratch.'},
+ {t:'2026-11-23',ses:'CONV-20',  type:'DESK',       text:'plain-language companion.'},
+ {t:'2026-11-23',ses:'CONV-46',  type:'MEASURED',   text:'core record closes: clocks v1–v3, quiet-phase findings, kill wall (H8 twice), lead-time frontier, unprimed class rated; P1/P2 sealed and untouched.'},
+ {t:'2026-11-24',ses:'CONV-50',  type:'DESK',       text:'the book deliverable — storms, not lightning.'},
+ {t:'2026-11-24',ses:'CONV-53',  type:'REGISTERED', text:'ew_adjunct_v1.md; H14 and H15 registered with kill conditions.'},
+ {t:'2026-11-24',ses:'CONV-54',  type:'DESK',       text:'Board reorientation: Elliott Wave PRIMARY, SMH adjunct; weekly AVFI timers NULL.'},
+ {t:'2026-11-24',ses:'CONV-60',  type:'DESK',       text:'dashboard gains EW tab; H12-MATURE-1 update noted.'},
+ {t:'2026-11-26',ses:'CONV-72',  type:'SEALED',     text:'SAL-FRAIL-1 takeover; standing order P1 scoring only after 2026-12-15.'},
+ {t:'2026-12-03',ses:'CONV-73',  type:'DESK',       text:'Theory Assembly Console assembled — bookkeeping lane only, zero evidence created.'}
+];
+
+/* ================= state ================= */
+let S = null;
+let WATCH = clone(SEED_WATCH);       /* live watch (importable) */
+let SERIES = null;                    /* pipeline series override {NQ1!: [...] } */
+let SERIES_PROV = 'SEEDED DEMONSTRATION SERIES · mulberry32(20261203) · as-of 2026-11-27';
+
+function seedState(){
+  return {
+    ledger: clone(SEED_LEDGER),
+    customViews: [],
+    record: clone(SEED_RECORD),
+    watchSort: 'A',
+    protoPos: 'w4',
+    tab: 'deck',
+    filters: {q:'', status:new Set(), family:'', klass:'', sort:'manual', viewId:'sv-all'},
+    sel: new Set(),
+    protoStep: 0,
+    drawer: null,       /* {kind:'finding'|'inst'|'help', id, mode:'view'|'edit'|'new'} */
+    undo: null
+  };
+}
+function load(){
+  S = seedState();
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    const p = JSON.parse(raw);
+    if(p && Array.isArray(p.ledger) && p.ledger.length) S.ledger = p.ledger;
+    if(p && Array.isArray(p.customViews)) S.customViews = p.customViews;
+    if(p && Array.isArray(p.record) && p.record.length) S.record = p.record;
+    if(p && (p.watchSort==='A' || p.watchSort==='b2')) S.watchSort = p.watchSort;
+    if(p && typeof p.protoPos==='string') S.protoPos = p.protoPos;
+    if(p && ROUTES.includes(p.tab)) S.tab = p.tab;
+  }catch(e){ /* parse failure falls back to seed */ }
+}
+function save(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      ledger:S.ledger, customViews:S.customViews, record:S.record,
+      watchSort:S.watchSort, protoPos:S.protoPos, tab:S.tab
+    }));
+  }catch(e){}
+}
+function audit(type,text){
+  S.record.push({t:todayISO(), ses:'MAIN-CONV-73', type, text});
+  save();
+}
+const byId = id => S.ledger.find(r=>r.id===id);
+const watchById = id => WATCH.find(w=>w.id===id);
+function loadOf(w){ return (w.quiet?1:0)+(w.young?1:0)+(w.slow?1:0)+(w.div?1:0); }
+function stateOf(w){ const a=loadOf(w); if(a<=1) return 'DORMANT'; if(a>=4 && w.effort) return 'IMMINENT'; return 'ARMED'; }
+const STATE_STYLE={DORMANT:['state-dormant','DORMANT','#6d8098'],ARMED:['state-armed','ARMED','#ffb224'],IMMINENT:['state-imminent','IMMINENT','#2fe6c3']};
+function chip(st){ const m=STATUS[st]||{label:st,color:'#9db0c4'}; return `<span class="chip-status" style="color:${m.color};border-color:${m.color}66">${esc(m.label)}</span>`; }
+function clsChips(list){ return list.map(c=>`<span class="chip-cls">${esc(c)}</span>`).join(''); }
+
+/* ================= toasts ================= */
+function toast(msg, opts){
+  opts = opts||{};
+  const box = $('#toasts');
+  const t = document.createElement('div');
+  t.className = 'toast' + (opts.danger?' danger':'');
+  const span = document.createElement('span');
+  span.textContent = msg;
+  t.appendChild(span);
+  let timer=null;
+  const kill = ()=>{ if(timer) clearTimeout(timer); t.classList.add('out'); setTimeout(()=>t.remove(),320); };
+  if(opts.undo){
+    const b=document.createElement('button');
+    b.className='t-undo'; b.textContent='UNDO';
+    b.addEventListener('click',()=>{ opts.undo(); kill(); });
+    t.appendChild(b);
+    timer=setTimeout(kill,6000);
+  } else {
+    timer=setTimeout(kill, opts.ms||3600);
+  }
+  box.appendChild(t);
+  return kill;
+}
+function snapshot(){ return clone({ledger:S.ledger, customViews:S.customViews, record:S.record, watch:WATCH, series:SERIES, prov:SERIES_PROV}); }
+function restoreSnap(snap){
+  S.ledger=clone(snap.ledger); S.customViews=clone(snap.customViews); S.record=clone(snap.record);
+  WATCH=clone(snap.watch); SERIES=snap.series?clone(snap.series):null; SERIES_PROV=snap.prov||SERIES_PROV;
+  S.sel.clear(); save(); render();
+}
+function undoableToast(msg, snap, label){
+  toast(msg, {undo:()=>{ restoreSnap(snap); audit('LEDGER','Undo: restored '+label); toast('Restored '+label); }});
+}
+
+/* ================= drawer ================= */
+let lastTrigger=null;
+function openDrawer(kind, opts){
+  opts=opts||{};
+  S.drawer={kind, id:opts.id||null, mode:opts.mode||'view'};
+  lastTrigger=document.activeElement;
+  renderDrawer();
+  $('#drawer').classList.add('open');
+  $('#veil').classList.add('on');
+  if(window.innerWidth<=760) document.body.style.overflow='hidden';
+  const first=$('#drawer-body input, #drawer-body select, #drawer-body textarea, #drawer-body button, #drawer-head button');
+  if(first) first.focus();
+}
+function closeDrawer(){
+  S.drawer=null;
+  $('#drawer').classList.remove('open');
+  $('#veil').classList.remove('on');
+  document.body.style.overflow='';
+  if(lastTrigger && lastTrigger.focus) lastTrigger.focus();
+}
+function renderDrawer(){
+  const d=S.drawer; if(!d){ return; }
+  const head=$('#drawer-head'), body=$('#drawer-body');
+  head.innerHTML=''; body.innerHTML='';
+  const closeBtn=document.createElement('button');
+  closeBtn.className='icon-btn'; closeBtn.dataset.action='drawer-close'; closeBtn.setAttribute('aria-label','Close drawer');
+  closeBtn.innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"/></svg>';
+  if(d.kind==='finding') renderFindingDrawer(d, head, body, closeBtn);
+  else if(d.kind==='inst') renderInstDrawer(d, head, body, closeBtn);
+  else if(d.kind==='help') renderHelpDrawer(d, head, body, closeBtn);
+  head.appendChild(closeBtn);
+}
+
+/* ================= rail / topbar / router ================= */
+function renderRail(){
+  const rail=$('#rail'); rail.innerHTML='';
+  NAV.forEach(n=>{
+    const a=document.createElement('a');
+    a.href='#'+n.tab; a.className='rail-link'+(S.tab===n.tab?' active':'');
+    a.style.setProperty('--lc',n.lc);
+    a.setAttribute('aria-current', S.tab===n.tab?'page':'false');
+    a.innerHTML=`<span class="ric"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">${n.icon}</svg></span><span><span class="rail-label">${esc(n.label)}</span><span class="rail-sub" style="display:block">${esc(n.sub)}</span></span>`;
+    rail.appendChild(a);
+  });
+  const foot=document.createElement('div');
+  foot.className='rail-foot';
+  foot.innerHTML=`<button class="btn-ghost" data-action="restore-seed" title="Restore seed record"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 7a5 5 0 1 1 1.5 3.5M2 11V7h4"/></svg><span class="bl">Restore seed record</span></button>
+  <div class="rail-note">Default assumption: THERE IS NO EDGE. Every claim carries the label it was earned with. Windows, never dates.</div>`;
+  rail.appendChild(foot);
+}
+function countdownText(){
+  const diff = P1_TARGET - Date.now();
+  if(diff>0){
+    const s=Math.floor(diff/1000), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), sec=s%60;
+    return {txt:`P1 SCORING UNLOCKS IN ${d}d ${h}h ${m}m ${sec}s`, due:false};
+  }
+  return {txt:'P1 DUE — TOP OBLIGATION', due:true};
+}
+let cdTimer=null;
+function tickCountdown(){
+  const c=countdownText();
+  $$('[data-countdown]').forEach(el=>{ el.textContent=c.txt; });
+  const chip=$('#cd-chip');
+  chip.classList.toggle('due',c.due);
+  chip.classList.toggle('pulse',!c.due);
+}
+function setTab(tab, push){
+  if(!ROUTES.includes(tab)) tab='deck';
+  S.tab=tab; save();
+  renderRail(); render();
+}
+function routeFromHash(){
+  const h=(location.hash||'').replace('#','');
+  setTab(ROUTES.includes(h)?h:(S.tab||'deck'));
+}
+function render(){
+  const v=$('#view');
+  if(S.tab==='deck') v.innerHTML=viewDeck();
+  else if(S.tab==='ew') v.innerHTML=viewEW();
+  else if(S.tab==='ledger') v.innerHTML=viewLedger();
+  else if(S.tab==='dials') v.innerHTML=viewDials();
+  else v.innerHTML=viewUni();
+  v.className='view';
+  if(S.tab==='ledger'){ const sa=$('#sel-all'); if(sa){ const rows=filteredLedger(); const n=rows.filter(r=>S.sel.has(r.id)).length; sa.indeterminate = n>0 && n<rows.length; } }
+  if(S.tab==='ew') wireEWChart();
+  if(S.tab==='dials') wireAVFI();
+  if(S.tab==='uni') wireRecordForm();
+}
+
+/* ================= DECK ================= */
+function sparkSVG(seed, w, h, color){
+  const rnd=mulberry32(seed);
+  const n=40, pts=[]; let v=0.5;
+  for(let i=0;i<n;i++){ v += (rnd()-0.46)*0.16; v=Math.max(0.06,Math.min(0.94,v)); pts.push(v); }
+  const step=w/(n-1);
+  const d=pts.map((p,i)=>(i?'L':'M')+(i*step).toFixed(1)+' '+(h-(p*h)).toFixed(1)).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+}
+function rise(i){ return `class="rise" style="--d:${(i*0.05).toFixed(2)}s"`; }
+function viewDeck(){
+  const earned=S.ledger.filter(r=>r.status==='EARNED').length;
+  const dead=S.ledger.filter(r=>r.status==='KILLED'||r.status==='NULL').length;
+  const rows=WATCH.slice().sort((a,b)=> S.watchSort==='b2' ? b.b2-a.b2 : loadOf(b)-loadOf(a) || b.b2-a.b2);
+  const cd=countdownText();
+  const watchRows=rows.map((w,i)=>{
+    const a=loadOf(w), st=stateOf(w), ss=STATE_STYLE[st];
+    const flags=[['Q',w.quiet],['Y',w.young],['S',w.slow],['D',w.div],['E',w.effort]]
+      .map(f=>`<span class="flag-tile ${f[1]?(f[0]==='E'?'lit-e':'lit'):''}" title="${f[0]}">${f[0]}</span>`).join('');
+    return `<tr data-action="open-inst" data-id="${esc(w.id)}" ${rise(i)}>
+      <td><b>${esc(w.id)}</b> <span class="faint">${esc(w.name)}</span><br><span class="chip-cls">${esc(w.klass)}</span></td>
+      <td class="mono">${w.b2.toFixed(4)}</td>
+      <td><span class="flags">${flags}</span></td>
+      <td class="mono" style="font-weight:600">${a}</td>
+      <td><span class="state-pill ${ss[0]}">${ss[1]}</span></td>
+      <td>${sparkSVG(w.seed,110,28,ss[2])}</td>
+      <td class="mono" style="font-size:11px;color:var(--faint)">${esc(w.asof)}</td>
+    </tr>`;
+  }).join('');
+  return `
+  <div class="view-head" ${rise(0)}>
+    <div class="kicker">Observation Deck</div>
+    <h1>Storms, not lightning.</h1>
+    <p class="lede">Exceptional moves are preceded by measurable loading. This deck shows the load, the state, and the honest window — never a date, never a direction, never a size.</p>
+  </div>
+  <div class="kpi-grid">
+    <div class="card kpi" ${rise(1)}><div class="k-label">Findings tracked</div><div class="k-value">${S.ledger.length}</div><div class="k-sub">live count · ledger</div></div>
+    <div class="card kpi" ${rise(2)}><div class="k-label">Earned</div><div class="k-value" style="color:var(--teal)">${earned}</div><div class="k-sub">EARNED grade · teal</div></div>
+    <div class="card kpi" ${rise(3)}><div class="k-label">Killed + Null</div><div class="k-value" style="color:var(--red)">${dead}</div><div class="k-sub">kill wall · red/magenta</div></div>
+    <div class="card kpi" ${rise(4)}><div class="k-label">Unprimed class</div><div class="k-value" style="color:var(--violet)">41–51%</div><div class="k-sub">of exceptional days arrive with no warning</div></div>
+    <div class="card kpi" ${rise(5)}><div class="k-label">Base rates</div><div class="k-value" style="color:var(--cyan)">18.0 / 15.2%</div><div class="k-sub">discovery / validation, |z|≥3, 21-bar window</div></div>
+    <div class="card kpi" ${rise(6)}><div class="k-label">P1 countdown</div><div class="k-value" style="color:var(--amber);font-size:15px;padding-top:8px" data-countdown>${esc(cd.txt)}</div><div class="k-sub">sealed until 2026-12-15 · mirror of top bar</div></div>
+  </div>
+
+  <div class="section-title">State ladder</div>
+  <div class="ladder" ${rise(7)}>
+    <div class="ladder-card dormant"><h3>DORMANT</h3><p>No load. Climatology only. The dashboard says nothing.</p><div class="pb">≈ base rate 14%</div></div>
+    <div class="ladder-arrow" aria-hidden="true">→</div>
+    <div class="ladder-card armed"><h3>ARMED</h3><p>Quiet persists; flags are up. The spring is compressing.</p><div class="pb">between anchors; report the band</div></div>
+    <div class="ladder-arrow" aria-hidden="true">→</div>
+    <div class="ladder-card imminent"><h3>IMMINENT</h3><p>Quiet still in place AND effort just arrived (two-phase).</p><div class="pb">27% at A≥4 · window 1–21 bars</div></div>
+  </div>
+  <div class="ladder-note">A = count of loaded flags {quiet floor, young structure, slow formation, divergence}. IMMINENT additionally requires the effort flag. Provisional anchors only.</div>
+
+  <div class="section-title">Watch — own-habit ranking is the proven step</div>
+  <div class="ew-controls" ${rise(8)}>
+    <span class="faint mono" style="font-size:11px">SORT</span>
+    <span class="seg" role="group" aria-label="Watch sort">
+      <button data-action="watch-sort" data-v="A" class="${S.watchSort==='A'?'on':''}">By load A</button>
+      <button data-action="watch-sort" data-v="b2" class="${S.watchSort==='b2'?'on':''}">By own-habit b2</button>
+    </span>
+  </div>
+  <div class="table-wrap" ${rise(9)}>
+    <table class="tbl">
+      <thead><tr><th>Instrument</th><th>Own-habit b2</th><th>Flags Q Y S D E</th><th>A</th><th>State</th><th>40-week spark</th><th>As-of</th></tr></thead>
+      <tbody>${watchRows}</tbody>
+    </table>
+  </div>
+
+  <div style="height:12px"></div>
+  <div class="banner info" ${rise(10)}><span class="b-tag">Honesty clause</span>
+  Own-habit ranking is the proven step. The loaded-flag composite LOST head-to-head on every class and split. The three-dial composite survives only against a handicapped volatility control. 41–51% of exceptional days sit outside this dashboard entirely.</div>
+  <div style="height:10px"></div>
+  <div class="banner danger" ${rise(11)}><span class="b-tag">Coverage law</span>
+  UNPRIMED — 15 of 17 macro/news legs arrived with no price-volume warning. Abstention is a named output state, not a failure.</div>`;
+}
+function renderInstDrawer(d, head, body, closeBtn){
+  const w=watchById(d.id); if(!w){ body.innerHTML='<div class="empty-state">Instrument not found.</div>'; return; }
+  const a=loadOf(w), st=stateOf(w), ss=STATE_STYLE[st];
+  head.insertAdjacentHTML('beforeend', `<span class="d-title">${esc(w.id)} · ${esc(w.name)}</span>${chip(st==='IMMINENT'?'EARNED':(st==='ARMED'?'PROVISIONAL':'DESCRIPTIVE'))}`);
+  const dialRow=(label,val,hot)=>`<div class="dial-row"><span style="width:110px" class="${hot?'hot':'cold'}">${label}</span><span class="mono ${hot?'hot':'cold'}">${val}</span></div>`;
+  body.innerHTML=`
+    <div class="d-section"><div class="d-label">40-week spark · seeded walk ${w.seed}</div>${sparkSVG(w.seed,420,120,ss[2])}</div>
+    <div class="d-section"><div class="d-label">Dial readout</div>
+      ${dialRow('Quiet floor (Q)', w.quiet?'LIT — floor tercile':'cold', w.quiet)}
+      ${dialRow('Young structure (Y)', w.young?'LIT':'cold', w.young)}
+      ${dialRow('Slow formation (S)', w.slow?'LIT':'cold', w.slow)}
+      ${dialRow('Divergence (D)', w.div?'LIT':'cold', w.div)}
+      ${dialRow('Effort (E)', w.effort?'LIT — amber':'cold', w.effort)}
+      ${dialRow('Own-habit b2', w.b2.toFixed(4), false)}
+      ${dialRow('Load A', 'A='+a, a>=3)}
+      ${dialRow('State', st, st!=='DORMANT')}
+    </div>
+    ${w.caveat?`<div class="d-section"><div class="d-label">Caveat</div><div class="d-block kill">${esc(w.caveat)}</div></div>`:''}
+    <div class="d-section"><div class="d-label">As-of</div><span class="chip-cls">${esc(w.asof)}</span> <span class="chip-cls">${esc(w.klass)}</span></div>
+    ${w.home?`<div class="d-section"><button class="btn" data-action="goto-ew">Open in EW Workspace →</button></div>`:''}
+  `;
+}
+
+/* ================= EW WORKSPACE ================= */
+const EW_PHASES=[[60,0.004,0.016],[26,0.009,0.016],[18,0.0004,0.005],[22,0.013,0.018],[10,0.003,0.011],[14,-0.011,0.022],[12,0.005,0.013],[20,-0.007,0.018]];
+let EW_CACHE=null;
+function weeklySeries(){
+  if(SERIES && Array.isArray(SERIES['NQ1!']) && SERIES['NQ1!'].length>=20){
+    return SERIES['NQ1!'].map(c=>({t:c.t,o:+c.o,h:+c.h,l:+c.l,c:+c.c,v:Math.abs(+c.v||0)}));
+  }
+  if(EW_CACHE) return EW_CACHE;
+  const rnd=mulberry32(20261203);
+  let price=15200; const arr=[];
+  for(const [n,drift,vol] of EW_PHASES){
+    for(let i=0;i<n;i++){
+      const r=drift+vol*(rnd()*2-1);
+      const o=price, c=price*(1+r);
+      const h=Math.max(o,c)*(1+vol*rnd()*0.5), l=Math.min(o,c)*(1-vol*rnd()*0.5);
+      arr.push({o,h,l,c,v:Math.abs(r)});
+      price=c;
+    }
+  }
+  const k=27492.50/arr[arr.length-1].c;
+  arr.forEach(x=>{x.o*=k;x.h*=k;x.l*=k;x.c*=k;});
+  arr[arr.length-1].c=27492.50; arr[arr.length-1].h=Math.max(arr[arr.length-1].h,27492.50);
+  const end=Date.UTC(2026,10,27);
+  arr.forEach((x,i)=>{ x.t=new Date(end-(arr.length-1-i)*7*864e5).toISOString().slice(0,10); });
+  EW_CACHE=arr; return arr;
+}
+const WAVE_LABELS={60:'②',86:'③',104:'④',126:'⑤',136:'(E)',150:'A',162:'B',181:'C?'};
+const ROT_AXES=[[22990,'R→S 22,990'],[25800,'R→S 25,800'],[27490,'axis 27,490']];
+const EW_OV={labels:true,axes:true,quiet:true,div:true};
+let ewRange=130;
+function ewChartSVG(){
+  const data=weeklySeries();
+  const N=Math.min(ewRange,data.length);
+  const sl=data.slice(-N);
+  const L=48,R=78,T=20,B=26,W=920,H=380;
+  const pw=W-L-R, ph=H-T-B;
+  let mn=Infinity,mx=-Infinity;
+  sl.forEach(c=>{mn=Math.min(mn,c.l);mx=Math.max(mx,c.h);});
+  const pad=(mx-mn)*0.06; mn-=pad; mx+=pad;
+  const y=p=>T+ph*(1-(p-mn)/(mx-mn));
+  const step=pw/N, cw=Math.max(2,step*0.62);
+  const x=i=>L+step*i+step/2;
+  let s=`<svg id="ew-svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Weekly NQ chart" xmlns="http://www.w3.org/2000/svg">`;
+  for(let g=0;g<=4;g++){
+    const p=mn+(mx-mn)*g/4, gy=y(p);
+    s+=`<line x1="${L}" y1="${gy}" x2="${W-R+6}" y2="${gy}" stroke="#22384f" stroke-width="1"/>`;
+    s+=`<text x="${W-R+12}" y="${gy+3}" fill="#6d8098" font-size="10" font-family="IBM Plex Mono,monospace">${fmtInt(p)}</text>`;
+  }
+  const every=Math.max(1,Math.ceil(N/8));
+  sl.forEach((c,i)=>{ if(i%every===0||i===N-1) s+=`<text x="${x(i)}" y="${H-8}" fill="#6d8098" font-size="9.5" font-family="IBM Plex Mono,monospace" text-anchor="middle">${c.t.slice(5)}</text>`; });
+  s+=`<line x1="${L}" y1="${T}" x2="${L}" y2="${T+ph}" stroke="#2e4a66"/><line x1="${L}" y1="${T+ph}" x2="${W-R+6}" y2="${T+ph}" stroke="#2e4a66"/>`;
+  /* quiet floor bands */
+  if(EW_OV.quiet){
+    let run=null;
+    sl.forEach((c,i)=>{ if(c.v<0.008){ if(run===null) run=i; } else { if(run!==null){ s+=`<rect x="${L+step*run}" y="${T}" width="${step*(i-run)}" height="${ph}" fill="rgba(47,230,195,.07)"/>`; run=null; } } });
+    if(run!==null) s+=`<rect x="${L+step*run}" y="${T}" width="${step*(N-run)}" height="${ph}" fill="rgba(47,230,195,.07)"/>`;
+  }
+  /* rotation axes */
+  if(EW_OV.axes){
+    for(const [lv,tag] of ROT_AXES){
+      if(lv<mn||lv>mx) continue;
+      const ay=y(lv);
+      s+=`<line x1="${L}" y1="${ay}" x2="${W-R+6}" y2="${ay}" stroke="#ffb224" stroke-width="1.2" stroke-dasharray="6 5" opacity=".8"/>`;
+      s+=`<text x="${W-R+10}" y="${ay-4}" fill="#ffb224" font-size="9.5" font-family="IBM Plex Mono,monospace">${tag}</text>`;
+    }
+  }
+  /* candles */
+  sl.forEach((c,i)=>{
+    const up=c.c>=c.o, col=up?'#2fe6c3':'#ff4d5e';
+    const xi=x(i);
+    s+=`<line x1="${xi}" y1="${y(c.h)}" x2="${xi}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.4"/>`;
+    const top=y(Math.max(c.o,c.c)), bot=y(Math.min(c.o,c.c));
+    s+=`<rect x="${(xi-cw/2).toFixed(1)}" y="${top.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1.4,bot-top).toFixed(1)}" fill="${col}" opacity="${up?0.9:0.85}" rx="1"/>`;
+  });
+  /* wave labels */
+  if(EW_OV.labels){
+    const base=data.length-N;
+    for(const k in WAVE_LABELS){
+      const idx=+k-base; if(idx<0||idx>=N) continue;
+      const c=sl[idx], xi=x(idx);
+      s+=`<line x1="${xi}" y1="${y(c.h)-3}" x2="${xi}" y2="${y(c.h)-10}" stroke="#a97fff" stroke-width="1" opacity=".8"/>`;
+      s+=`<text x="${xi}" y="${y(c.h)-14}" fill="#a97fff" font-size="13" font-weight="600" font-family="Space Grotesk,sans-serif" text-anchor="middle">${WAVE_LABELS[k]}</text>`;
+    }
+  }
+  /* divergence markers */
+  if(EW_OV.div){
+    const base=data.length-N;
+    if(126-base>=0&&126-base<N){ const i=126-base; s+=`<text x="${x(i)}" y="${y(sl[i].h)-28}" fill="#5ea0ff" font-size="13" text-anchor="middle">▽</text>`; }
+    if(175-base>=0&&175-base<N){ const i=175-base; s+=`<text x="${x(i)}" y="${y(sl[i].l)+20}" fill="#5ea0ff" font-size="13" text-anchor="middle">△</text>`; }
+  }
+  s+=`<line id="ew-cross" x1="0" y1="${T}" x2="0" y2="${T+ph}" stroke="#e9f1f8" stroke-width="1" opacity="0"/>`;
+  s+='</svg>';
+  return s;
+}
+function ewVolSVG(){
+  const data=weeklySeries();
+  const N=Math.min(ewRange,data.length);
+  const sl=data.slice(-N).map(c=>c.v);
+  const W=920,H=70,L=48,R=78,T=8,B=16,pw=W-L-R,ph=H-T-B;
+  const mx=Math.max(...sl)*1.15, mn=0;
+  const y=v=>T+ph*(1-(v-mn)/(mx-mn));
+  const step=pw/N;
+  const t1=quantile(sl,1/3);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">`;
+  s+=`<rect x="${L}" y="${y(t1)}" width="${pw}" height="${T+ph-y(t1)}" fill="rgba(47,230,195,.08)"/>`;
+  s+=`<line x1="${L}" y1="${y(t1)}" x2="${L+pw}" y2="${y(t1)}" stroke="#2fe6c3" stroke-width="1" stroke-dasharray="5 4" opacity=".7"/>`;
+  s+=`<text x="${L+4}" y="${y(t1)-4}" fill="#2fe6c3" font-size="9" font-family="IBM Plex Mono,monospace">floor tercile ${(t1*100).toFixed(2)}%</text>`;
+  const d=sl.map((v,i)=>(i?'L':'M')+(L+step*i+step/2).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  s+=`<path d="${d}" fill="none" stroke="#5ea0ff" stroke-width="1.5"/>`;
+  s+='</svg>';
+  return s;
+}
+const PROTO_POS={
+  w4:{label:'Wave 4 maturing / (b)-wave grind', dials:['H1-QUIET','T3-QUIET8','H4-RENEW'], q:'WHEN does the next thrust resolve?'},
+  w5:{label:'Wave 5 candidate', dials:['H3-DIV','H9-TWOPH'], q:'Is the tape certifying this extreme?'},
+  cw:{label:'C-wave candidate', dials:['H3-DIV (low face)','H6-SLOW'], q:'Is seller effort producing result?'},
+  w3:{label:'Wave 3 extending', dials:['WHICH-1','H4-RENEW'], q:'No termination claim. Melt-up gate: stand aside.'},
+  trunc:{label:'Truncation risk / weak (v)', dials:['H3-DIV','H12-SLOWF'], q:'Is the fifth failing to certify?'},
+  abstain:{label:'Count unclear / overlapping', dials:['ABSTAIN A1–A6'], q:'Climatology only. The SMH says nothing.'}
+};
+const PROTO_STEPS=['Write the count first','Translate into a SMH question','Read the dials','State the window probability only','Direction & magnitude','Mark state decay','Cross-check the F7 WHICH emission'];
+function protoStepHTML(step){
+  const pos=PROTO_POS[S.protoPos]||PROTO_POS.w4;
+  const nq=watchById('NQ1!'); const a=nq?loadOf(nq):0; const st=nq?stateOf(nq):'DORMANT'; const ss=STATE_STYLE[st];
+  const top5=WATCH.slice().sort((x,y)=>y.b2-x.b2).slice(0,5);
+  switch(step){
+    case 0: return `<div class="proto-step-title">1 · Write the count first</div>
+      <p class="dim">The count is written first and is never revised by the SMH. Wave labels above are CONTEXT grade — they annotate the chart; they never feed a computed statistic. Position select: <b style="color:var(--violet)">${esc(pos.label)}</b></p>`;
+    case 1: return `<div class="proto-step-title">2 · Translate the count into a SMH question</div>
+      <div class="d-block" style="color:var(--teal);border-color:rgba(47,230,195,.35);font-family:var(--fm);font-size:13px">${esc(pos.q)}</div>
+      <p class="dim" style="margin-top:8px">Dials assigned: ${pos.dials.map(esc).join(' · ')}</p>`;
+    case 2: {
+      if(!nq) return '<p class="dim">NQ1! not in watch.</p>';
+      const row=(l,v,hot)=>`<div class="dial-row"><span style="width:150px" class="${hot?'hot':'cold'}">${l}</span><span class="mono ${hot?'hot':'cold'}">${v}</span></div>`;
+      return `<div class="proto-step-title">3 · Read the dials — NQ1! live</div>
+        ${row('Quiet floor H1-QUIET', nq.quiet?'HOT — floor tercile':'cold', nq.quiet)}
+        ${row('Renewal age H4-RENEW', nq.young?'young structure':'D≥3', nq.young)}
+        ${row('Maturity slowf H12', nq.slow?'SLOW — bottom tercile':'fast', nq.slow)}
+        ${row('Divergence H3', nq.div?'fresh extreme, uncertified':'none', nq.div)}
+        ${row('Effort / two-phase H9', nq.effort?'ARRIVED':'absent', nq.effort)}
+        ${row('Load A', 'A='+a, a>=3)}`;
+    }
+    case 3: {
+      const pct=a>=4?100:(a/4*100);
+      const txt = (a>=4&&nq.effort) ? `A=${a} with effort → 27% anchor · window 1–21 bars · provisional · never a date.`
+        : `A=${a} → between anchors; report the band 14–27%, provisional, 1–21 bars, never a date.`;
+      return `<div class="proto-step-title">4 · State the WINDOW PROBABILITY only</div>
+        <div class="anchor-bar"><div class="tick" style="left:2%"><span>14% base</span></div><div class="tick" style="left:98%"><span>27% A≥4</span></div><div class="marker" style="left:${pct}%"></div></div>
+        <p class="mono" style="font-size:12px;color:var(--amber)">${esc(txt)}</p>`;
+    }
+    case 4: return `<div class="proto-step-title">5 · Direction &amp; magnitude</div>
+      <div class="d-block kill"><b>Owned by the wave count. SMH abstains — H8 killed twice, H14 use-blocked.</b> No direction column, no magnitude column. Windows, never dates.</div>`;
+    case 5: return `<div class="proto-step-title">6 · Mark state decay</div>
+      <p>Current load for NQ1!: <span class="state-pill ${ss[0]}">${ss[1]}</span> <span class="mono dim">A=${a}</span></p>
+      <p class="dim">A≤1 DORMANT · A 2–3 ARMED · A≥4 &amp;&amp; effort IMMINENT.</p>`;
+    case 6: return `<div class="proto-step-title">7 · Cross-check the F7 WHICH emission (top 5 by b2)</div>
+      ${top5.map((w,i)=>`<div class="mini-rank"><span style="color:var(--faint)">${i+1}</span><b>${esc(w.id)}</b><span class="dim">${esc(w.name)}</span><span style="margin-left:auto;color:var(--cyan)">b2 ${w.b2.toFixed(4)}</span></div>`).join('')}
+      <p class="mono" style="font-size:10.5px;color:var(--amber);margin-top:8px">Stale-tail caveat: crypto panel 2026-11-02 vs equities tail 2026-10-23 — calendar asymmetry is binding.</p>`;
+  }
+  return '';
+}
+function viewEW(){
+  const posOpts=Object.entries(PROTO_POS).map(([k,v])=>`<option value="${k}" ${S.protoPos===k?'selected':''}>${esc(v.label)}</option>`).join('');
+  const ov=(k,label,col)=>`<button class="pill ${EW_OV[k]?'on':''}" style="--pc:${col}" data-action="ew-toggle" data-ov="${k}"><span class="dot"></span>${label}</button>`;
+  const rng=n=>`<button data-action="ew-range" data-n="${n}" class="${ewRange===n?'on':''}">${n}</button>`;
+  return `
+  <div class="view-head" ${rise(0)}>
+    <div class="kicker" style="color:var(--violet)">Elliott Wave Workspace</div>
+    <h1>The count asks · the SMH answers.</h1>
+    <p class="lede">Elliott Wave is PRIMARY — it owns structure, direction, targets. The SMH is the ADJUNCT — it owns WHEN (window probability), WHICH (ranking), and the exceptionality yardstick. Nobody owns size.</p>
+  </div>
+  <div class="div3" ${rise(1)}>
+    <div class="card wave"><h3>WAVE · violet</h3><p>Owns: structure · direction · targets · ratio ladders · the count itself.</p></div>
+    <div class="card smh"><h3>SMH · teal</h3><p>Owns: WHEN (window probability) · WHICH (ranking) · the exceptionality yardstick.</p></div>
+    <div class="card nobody"><h3>NOBODY · red</h3><p>Owns: size · certainty · a date. H8 killed twice; H14 use-blocked.</p></div>
+  </div>
+  <div class="div3-sub">The count is written first and is never revised by the SMH. Wave labels are context grade and never feed a computed statistic.</div>
+
+  <div class="section-title">Weekly NQ chart — ${esc(SERIES_PROV)}</div>
+  <div class="chart-wrap" ${rise(2)}>
+    <div class="chart-prov">${esc(SERIES_PROV)}</div>
+    <div class="ew-controls">
+      ${ov('labels','WAVE LABELS','#a97fff')}${ov('axes','ROTATION AXES','#ffb224')}${ov('quiet','QUIET FLOOR','#2fe6c3')}${ov('div','DIVERGENCE','#5ea0ff')}
+      <span style="flex:1"></span>
+      <span class="seg" role="group" aria-label="Range weeks">${rng(78)}${rng(130)}${rng(182)}</span>
+      <button class="btn" data-action="ew-export">Export chart SVG</button>
+    </div>
+    <div id="ew-chart-holder">${ewChartSVG()}</div>
+    <div id="ew-vol-holder" style="margin-top:6px">${ewVolSVG()}</div>
+    <div id="ew-tip"></div>
+  </div>
+
+  <div class="section-title">Seven-step weekly protocol</div>
+  <div class="card" ${rise(3)}>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+      <span class="mono faint" style="font-size:11px">POSITION</span>
+      <select data-field="proto-pos" aria-label="Wave position">${posOpts}</select>
+      <span style="flex:1"></span>
+      <button class="btn" data-action="proto-prev" ${S.protoStep===0?'disabled':''}>← Prev</button>
+      <button class="btn" data-action="proto-next" ${S.protoStep>=6?'disabled':''}>Next →</button>
+      <button class="btn-primary" data-action="proto-log">Log this reading to the ledger</button>
+    </div>
+    <div class="proto-progress"><i style="width:${((S.protoStep+1)/7*100).toFixed(1)}%"></i></div>
+    <div class="mono faint" style="font-size:10.5px;margin-bottom:8px">STEP ${S.protoStep+1} / 7 — ${esc(PROTO_STEPS[S.protoStep])}</div>
+    <div id="proto-step">${protoStepHTML(S.protoStep)}</div>
+  </div>`;
+}
+function wireEWChart(){
+  const svg=$('#ew-svg'); if(!svg) return;
+  const tip=$('#ew-tip'), wrap=$('#ew-chart-holder').parentElement;
+  const data=weeklySeries(); const N=Math.min(ewRange,data.length);
+  const sl=data.slice(-N); const base=data.length-N;
+  const L=48,R=78,T=20,B=26,W=920,H=380,pw=W-L-R,ph=H-T-B;
+  let mn=Infinity,mx=-Infinity; sl.forEach(c=>{mn=Math.min(mn,c.l);mx=Math.max(mx,c.h);});
+  const pad=(mx-mn)*0.06; mn-=pad; mx+=pad;
+  const y=p=>T+ph*(1-(p-mn)/(mx-mn));
+  const step=pw/N;
+  const vs=data.map(c=>c.v); const t1=quantile(vs,1/3), t2=quantile(vs,2/3);
+  const cross=$('#ew-cross');
+  function show(clientX, clientY){
+    const r=svg.getBoundingClientRect();
+    const sx=(clientX-r.left)/r.width*W;
+    let i=Math.floor((sx-L)/step); i=Math.max(0,Math.min(N-1,i));
+    const c=sl[i], xi=L+step*i+step/2;
+    if(cross){ cross.setAttribute('x1',xi); cross.setAttribute('x2',xi); cross.setAttribute('opacity','0.55'); }
+    const volTerc = c.v<=t1?'LOW (floor)':(c.v<=t2?'MID':'HIGH');
+    tip.style.display='block';
+    tip.innerHTML=`<div class="tt-d">${esc(c.t)} (week ${base+i+1})</div>O ${fmtP(c.o)} · H ${fmtP(c.h)}<br>L ${fmtP(c.l)} · C ${fmtP(c.c)}<br><span class="tt-l">${esc(WAVE_LABELS[base+i]||'—')}</span> · vol ${volTerc} ${(c.v*100).toFixed(2)}%`;
+    const wr=wrap.getBoundingClientRect();
+    let tx=clientX-wr.left+16, ty=clientY-wr.top-10;
+    const tw=tip.offsetWidth, th=tip.offsetHeight;
+    if(tx+tw>wr.width-6) tx=clientX-wr.left-tw-14;
+    if(ty+th>wr.height-6) ty=wr.height-th-6;
+    if(ty<6) ty=6;
+    tip.style.left=tx+'px'; tip.style.top=ty+'px';
+  }
+  function hide(){ tip.style.display='none'; if(cross) cross.setAttribute('opacity','0'); }
+  svg.addEventListener('mousemove',e=>show(e.clientX,e.clientY));
+  svg.addEventListener('mouseleave',hide);
+  svg.addEventListener('touchstart',e=>{ const t=e.touches[0]; if(t) show(t.clientX,t.clientY); },{passive:true});
+  svg.addEventListener('touchmove',e=>{ const t=e.touches[0]; if(t){ e.preventDefault(); show(t.clientX,t.clientY); } },{passive:false});
+  svg.addEventListener('touchend',hide);
+}
+
+/* ================= LEDGER ================= */
+function filteredLedger(){
+  const f=S.filters;
+  let rows=S.ledger.filter(r=>{
+    if(f.status.size && !f.status.has(r.status)) return false;
+    if(f.family && r.family!==f.family) return false;
+    if(f.klass && !(r.classes||[]).includes(f.klass)) return false;
+    if(f.q){
+      const hay=[r.id,r.title,r.mech,r.effect,r.kill,r.wave,r.family,(r.classes||[]).join(' ')].join(' ').toLowerCase();
+      if(!hay.includes(f.q.toLowerCase())) return false;
+    }
+    return true;
+  });
+  const byStatus=r=>STATUS_ORDER.indexOf(r.status);
+  if(f.sort==='newest') rows=rows.slice().sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  else if(f.sort==='status') rows=rows.slice().sort((a,b)=> byStatus(a)-byStatus(b) || a.id.localeCompare(b.id));
+  else if(f.sort==='family') rows=rows.slice().sort((a,b)=> a.family.localeCompare(b.family) || a.id.localeCompare(b.id));
+  else if(f.sort==='title') rows=rows.slice().sort((a,b)=> a.title.localeCompare(b.title));
+  return rows;
+}
+function allViews(){ return SEED_VIEWS.concat(S.customViews); }
+function viewLedger(){
+  const f=S.filters;
+  const rows=filteredLedger();
+  const famOpts=`<option value="">All families</option>`+FAMILIES.map(x=>`<option ${f.family===x?'selected':''}>${esc(x)}</option>`).join('');
+  const clsOpts=`<option value="">All classes</option>`+CLASSES.map(x=>`<option ${f.klass===x?'selected':''}>${esc(x)}</option>`).join('');
+  const sortOpts=[['manual','Manual (drag)'],['newest','Newest'],['status','Status weight'],['family','Family'],['title','Title A–Z']]
+    .map(([v,l])=>`<option value="${v}" ${f.sort===v?'selected':''}>${l}</option>`).join('');
+  const schips=STATUS_ORDER.map(st=>`<button class="schip ${f.status.has(st)?'on':''}" style="--sc:${STATUS[st].color}" data-action="chip-status" data-s="${st}" aria-pressed="${f.status.has(st)}">${STATUS[st].label}</button>`).join('');
+  const views=allViews().map(v=>{
+    const active=f.viewId===v.id;
+    const del=v.fixed?'':` <button class="x" data-action="del-view" data-id="${esc(v.id)}" title="Delete view" aria-label="Delete view ${esc(v.name)}">×</button>`;
+    return `<span class="sv-chip ${active?'active':''}" data-action="apply-view" data-id="${esc(v.id)}" role="button" tabindex="0">${esc(v.name)}${del}</span>`;
+  }).join('');
+  const bulk = S.sel.size? `<div class="bulk-bar"><b>${S.sel.size} selected</b>
+    <select data-field="bulk-status" aria-label="Bulk status">
+      ${STATUS_ORDER.map(st=>`<option value="${st}">${STATUS[st].label}</option>`).join('')}
+    </select>
+    <button class="btn" data-action="bulk-apply">Apply</button>
+    <button class="btn danger" data-action="bulk-delete">Delete</button>
+    <button class="btn-ghost" data-action="bulk-clear">Clear</button></div>`:'';
+  const body=rows.length? rows.map((r,i)=>{
+    const cls=(r.classes||[]).slice(0,3).map(c=>`<span class="chip-cls">${esc(c)}</span>`).join('')+(r.classes&&r.classes.length>3?`<span class="chip-cls">+${r.classes.length-3}</span>`:'');
+    const rowCls=(r.status==='KILLED'?'killed-row':(r.status==='NULL'?'null-row':''));
+    return `<tr draggable="true" data-id="${esc(r.id)}" data-action="row-open" class="${rowCls}" ${rise(Math.min(i,10))}>
+      <td><span class="grip" title="Drag to reorder">⠿</span> <button class="row-move" data-action="row-move" data-id="${esc(r.id)}" data-dir="up" title="Move up">↑</button><button class="row-move" data-action="row-move" data-id="${esc(r.id)}" data-dir="down" title="Move down">↓</button></td>
+      <td><input type="checkbox" data-action="sel-toggle" data-id="${esc(r.id)}" ${S.sel.has(r.id)?'checked':''} aria-label="Select ${esc(r.id)}"></td>
+      <td class="id-cell">${esc(r.id)}</td>
+      <td class="title-cell">${esc(r.title)}<span class="fam">${esc(r.family)}</span></td>
+      <td>${chip(r.status)}</td>
+      <td>${cls}</td>
+      <td class="effect-cell" title="${esc(r.effect)}">${esc(r.effect)}</td>
+      <td class="date-cell">${esc(r.date||'')}</td>
+      <td class="faint">›</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="9"><div class="empty-state">No findings match — the record is honest about emptiness.<br><button class="btn" style="margin-top:12px" data-action="clear-filters">Clear filters</button></div></td></tr>`;
+  const selAllState = rows.length && rows.every(r=>S.sel.has(r.id)) ? 'checked' : '';
+  return `
+  <div class="view-head" ${rise(0)}>
+    <div class="kicker" style="color:var(--blue)">Findings Ledger</div>
+    <h1>The accumulating memory of the theory.</h1>
+    <p class="lede">Heuristics, verdicts, kills. Every record carries the grade it was earned with. Drag rows to reorder in Manual; mutations audit themselves into the Record log.</p>
+  </div>
+  <div class="toolbar" ${rise(1)}>
+    <input class="search" data-field="filter-q" placeholder="Search id, title, mechanism, effect, classes, family…" value="${esc(f.q)}" aria-label="Search findings">
+    <select data-field="filter-family" aria-label="Family filter">${famOpts}</select>
+    <select data-field="filter-class" aria-label="Class filter">${clsOpts}</select>
+    <select data-field="filter-sort" aria-label="Sort">${sortOpts}</select>
+    <button class="btn" data-action="save-view">Save current view</button>
+  </div>
+  <div id="save-view-slot"></div>
+  <div class="status-chips" ${rise(2)}>${schips}</div>
+  <div class="saved-views" ${rise(3)}>${views}</div>
+  ${bulk}
+  <div class="result-line">showing ${rows.length} of ${S.ledger.length} findings · ${S.sel.size} selected</div>
+  <div class="table-wrap" ${rise(4)}>
+    <table class="tbl">
+      <thead><tr>
+        <th></th><th><input type="checkbox" id="sel-all" data-action="sel-all" ${selAllState} aria-label="Select all shown"></th>
+        <th>ID</th><th>Title</th><th>Status</th><th>Classes</th><th>Effect</th><th>Date</th><th></th>
+      </tr></thead>
+      <tbody id="ledger-body">${body}</tbody>
+    </table>
+  </div>`;
+}
+function materializeManual(){
+  if(S.filters.sort==='manual') return;
+  S.ledger=filteredLedger().slice();
+  S.filters.sort='manual'; S.filters.viewId='';
+  toast('Sort switched to Manual (drag) — visual order preserved');
+}
+function moveRecord(id, dir){
+  materializeManual();
+  const i=S.ledger.findIndex(r=>r.id===id); if(i<0) return;
+  const j=dir==='up'?i-1:i+1; if(j<0||j>=S.ledger.length) return;
+  const [r]=S.ledger.splice(i,1); S.ledger.splice(j,0,r);
+  audit('LEDGER','Reordered '+id+' '+dir); save(); render();
+}
+function dragReorder(dragId, targetId, before){
+  materializeManual();
+  const from=S.ledger.findIndex(r=>r.id===dragId); if(from<0) return;
+  const [r]=S.ledger.splice(from,1);
+  let to=S.ledger.findIndex(x=>x.id===targetId); if(to<0) to=S.ledger.length;
+  if(!before) to+=1;
+  S.ledger.splice(to,0,r);
+  audit('LEDGER','Reordered '+dragId+' '+(before?'before':'after')+' '+targetId); save(); render();
+}
+function findingFormHTML(rec, mode){
+  const famOpts=FAMILIES.map(x=>`<option ${rec.family===x?'selected':''}>${esc(x)}</option>`).join('');
+  const stOpts=STATUS_ORDER.map(x=>`<option value="${x}" ${rec.status===x?'selected':''}>${STATUS[x].label}</option>`).join('');
+  const clsPills=CLASSES.map(c=>`<button type="button" class="schip ${ (rec.classes||[]).includes(c)?'on':''}" style="--sc:${c==='crypto'?'#4fd2ff':'#9db0c4'}" data-action="cls-toggle" data-c="${c}" aria-pressed="${(rec.classes||[]).includes(c)}">${c}</button>`).join('');
+  return `
+  <div class="form-field"><label for="f-title">Title *</label><input id="f-title" value="${esc(rec.title)}" placeholder="Finding title"><div class="err" id="e-title">title is required</div></div>
+  <div class="form-field"><label for="f-family">Family</label><select id="f-family">${famOpts}</select></div>
+  <div class="form-field"><label for="f-status">Status / grade</label><select id="f-status">${stOpts}</select></div>
+  <div class="form-field"><label>Classes</label><div class="cls-pills" id="f-classes">${clsPills}</div></div>
+  <div class="form-field"><label for="f-effect">Measured effect</label><textarea id="f-effect">${esc(rec.effect)}</textarea></div>
+  <div class="form-field"><label for="f-mech">Proposition / mechanism</label><textarea id="f-mech">${esc(rec.mech)}</textarea></div>
+  <div class="form-field"><label for="f-kill">Kill condition *</label><textarea id="f-kill">${esc(rec.kill)}</textarea><div class="err" id="e-kill">kill condition is required — a theory that cannot fail cannot be earned</div></div>
+  <div class="form-field"><label for="f-wave">Wave-use note (context grade)</label><textarea id="f-wave">${esc(rec.wave)}</textarea></div>
+  <div class="form-field"><label for="f-ses">Session</label><input id="f-ses" value="${esc(rec.ses)}"></div>
+  <div class="form-field"><label for="f-date">Date</label><input id="f-date" value="${esc(rec.date)}" placeholder="YYYY-MM-DD"></div>`;
+}
+function renderFindingDrawer(d, head, body, closeBtn){
+  const rec = d.mode==='new' ? {id:'',title:'',family:'physics',status:'DESCRIPTIVE',classes:[],effect:'',mech:'',kill:'',wave:'',ses:'MAIN-CONV-73',date:todayISO()} : byId(d.id);
+  if(!rec){ body.innerHTML='<div class="empty-state">Finding not found.</div>'; return; }
+  if(d.mode==='edit' || d.mode==='new'){
+    head.insertAdjacentHTML('beforeend', `<span class="d-title">${d.mode==='new'?'Register finding':'Edit '+esc(rec.id)}</span>`);
+    body.innerHTML=`<form id="finding-form" onsubmit="return false">${findingFormHTML(rec,d.mode)}
+      <div class="d-foot" style="border:none;padding:0">
+        <button class="btn-primary" data-action="drawer-save">Save</button>
+        <button class="btn" data-action="${d.mode==='new'?'drawer-close':'drawer-view'}">${d.mode==='new'?'Cancel':'Back to view'}</button>
+      </div></form>`;
+    if(d.mode==='new'){ const t=$('#f-title'); if(t) t.focus(); }
+    return;
+  }
+  head.insertAdjacentHTML('beforeend', `<span class="d-title mono" style="color:var(--cyan)">${esc(rec.id)}</span>${chip(rec.status)}`);
+  body.innerHTML=`
+    <div class="d-section"><div class="d-label">${esc(rec.title)}</div><div class="dim" style="font-size:12px">family: <span class="chip-cls">${esc(rec.family)}</span></div></div>
+    <div class="d-section"><div class="d-label">Proposition / mechanism</div><div class="d-block">${esc(rec.mech)}</div></div>
+    <div class="d-section"><div class="d-label">Measured effect</div><div class="d-block effect">${esc(rec.effect)}</div></div>
+    <div class="d-section"><div class="d-label">Kill condition</div><div class="d-block kill">${esc(rec.kill)}</div></div>
+    <div class="d-section"><div class="d-label">Wave-use note · context grade</div><div class="d-block wave">${esc(rec.wave||'—')}</div></div>
+    <div class="d-section"><div class="d-label">Provenance</div><div>${clsChips(rec.classes||[])}<div class="mono faint" style="font-size:11px;margin-top:8px">session ${esc(rec.ses)} · date ${esc(rec.date||'—')}</div></div></div>
+    <div class="d-foot">
+      <button class="btn" data-action="drawer-edit">Edit</button>
+      <button class="btn danger" data-action="drawer-delete">Delete</button>
+      <button class="btn-ghost" data-action="drawer-close">Close</button>
+    </div>`;
+}
+function saveFindingForm(){
+  const d=S.drawer; if(!d) return;
+  const title=($('#f-title').value||'').trim();
+  const kill=($('#f-kill').value||'').trim();
+  let ok=true;
+  $('#e-title').classList.toggle('on',!title); if(!title) ok=false;
+  $('#e-kill').classList.toggle('on',!kill); if(!kill) ok=false;
+  if(!ok) return;
+  const classes=$$('#f-classes .schip.on').map(b=>b.dataset.c);
+  const rec={
+    id: d.mode==='new' ? nextUsrId() : d.id,
+    title, family:$('#f-family').value, status:$('#f-status').value, classes,
+    effect:$('#f-effect').value, mech:$('#f-mech').value, kill, wave:$('#f-wave').value,
+    ses:$('#f-ses').value||'MAIN-CONV-73', date:$('#f-date').value||todayISO()
+  };
+  if(d.mode==='new'){
+    S.ledger.unshift(rec);
+    audit('LEDGER','Registered '+rec.id+' — '+rec.title);
+    save(); closeDrawer(); render();
+    toast('Registered '+rec.id);
+    openDrawer('finding',{id:rec.id,mode:'view'});
+  } else {
+    const old=byId(d.id); Object.assign(old,rec);
+    audit('LEDGER','Amended '+rec.id);
+    save(); renderDrawer(); render();
+    toast('Amended '+rec.id);
+  }
+}
+function nextUsrId(){ let n=1; const re=/^USR-(\d+)$/; S.ledger.forEach(r=>{ const m=re.exec(r.id); if(m) n=Math.max(n,+m[1]+1); }); return 'USR-'+n; }
+function nextEwId(){ let n=1; const re=/^EWREAD-(\d+)$/; S.ledger.forEach(r=>{ const m=re.exec(r.id); if(m) n=Math.max(n,+m[1]+1); }); return 'EWREAD-'+n; }
+function deleteFinding(id){
+  const snap=snapshot();
+  const rec=byId(id); if(!rec) return;
+  S.ledger=S.ledger.filter(r=>r.id!==id);
+  S.sel.delete(id);
+  audit('LEDGER','Deleted '+id+' — '+rec.title);
+  save(); closeDrawer(); render();
+  undoableToast('Deleted '+id, snap, 'finding '+id);
+}
+function renderHelpDrawer(d, head, body, closeBtn){
+  head.insertAdjacentHTML('beforeend','<span class="d-title">Import contract & console help</span>');
+  body.innerHTML=`
+    <div class="d-section"><div class="d-label">Pipeline JSON contract — smh.console.v1</div>
+      <div class="help-contract">${esc(IMPORT_CONTRACT)}</div>
+      <p class="dim" style="font-size:12px;margin-top:8px">Validate <span class="mono">schema === "smh.console.v1"</span> and required arrays <span class="mono">ledger, watch</span>. On success ledger/watch/series replace current state optimistically with an UNDO toast; on failure a danger toast names the missing key and nothing changes.</p></div>
+    <div class="d-section"><div class="d-label">Domain law</div>
+      <ul class="law-list">
+        <li><b>Elliott Wave is PRIMARY</b> — it owns structure, direction, targets.</li>
+        <li><b>The SMH is the ADJUNCT</b> — WHEN, WHICH, the exceptionality yardstick.</li>
+        <li><b>NOBODY owns size</b> — no direction column, no magnitude column (H8 killed twice; H14 use-blocked).</li>
+        <li>Wave labels are CONTEXT grade — never feed a computed statistic.</li>
+        <li>AVFI's measured job is the RISK THROTTLE only; weekly timers NULL.</li>
+        <li>Windows, never dates. Base window 1–21 trading bars.</li>
+        <li>41–51% of exceptional days arrive UNPRIMED — first class, never averaged away.</li>
+        <li>P1 scoring SEALED until 2026-12-15T00:00:00Z.</li>
+        <li>PAPER ONLY · NO LIVE TRADING.</li>
+      </ul></div>`;
+}
+
+/* ================= DIALS ================= */
+const TRIGGERS=[
+ {id:'T1', name:'T1-ENERGY · Energy trigger', hue:'#4fd2ff', fires:'14.5%', pd:'0.187', pv:'0.189', cov:'77 / 93%', lead:'3 bars', verdict:'The wide net — catches almost everything, says almost nothing.'},
+ {id:'T2', name:'T2-RELVOL · Relative volume', hue:'#f471b5', fires:'33%', pd:'0.160', pv:'0.150', cov:'—', lead:'—', null:true, verdict:'Below climatology standalone (≤ base 0.180/0.152) — a relabeled base rate, reported as one.'},
+ {id:'T3', name:'T3-QUIET8 · Quiet-8', hue:'#2fe6c3', fires:'~8%', pd:'0.263', pv:'0.268', cov:'misses ~40%', lead:'4–6 bars (IQR to 12)', verdict:'The earliest practical anchor — lift 1.46–1.53× above base.'},
+ {id:'T4', name:'T4-TWOPH · Two-phase', hue:'#ffb224', fires:'~5%', pd:'0.232', pv:'0.268', cov:'sharpest inside 5 days', lead:'~5 days', verdict:'Compression holds while energy arrives — the IMMINENT rung.'}
+];
+function frontierSVG(){
+  const W=920,H=340,L=52,R=20,T=26,B=44,pw=W-L-R,ph=H-T-B;
+  const maxV=30;
+  const y=v=>T+ph*(1-v/maxV);
+  const data=[['T1',18.7,18.9],['T2',16.0,15.0],['T3',26.3,26.8],['T4',23.2,26.8]];
+  const hues=['#2fe6c3','#4fd2ff','#5ea0ff','#a97fff','#f471b5','#ffb224','#ff4d5e','#8fe388'];
+  const groupW=pw/data.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Lead-time frontier" xmlns="http://www.w3.org/2000/svg">`;
+  for(let g=0;g<=6;g++){ const v=g*5, gy=y(v);
+    s+=`<line x1="${L}" y1="${gy}" x2="${W-R}" y2="${gy}" stroke="#22384f"/>`;
+    s+=`<text x="${L-8}" y="${gy+3}" fill="#6d8098" font-size="10" font-family="IBM Plex Mono,monospace" text-anchor="end">${v}</text>`; }
+  s+=`<text x="${L-34}" y="${T+ph/2}" fill="#6d8098" font-size="10" font-family="IBM Plex Mono,monospace" transform="rotate(-90 ${L-34} ${T+ph/2})" text-anchor="middle">precision %</text>`;
+  /* climatology baselines */
+  s+=`<line x1="${L}" y1="${y(18.0)}" x2="${W-R}" y2="${y(18.0)}" stroke="#ffb224" stroke-width="1.4" stroke-dasharray="7 5"/>`;
+  s+=`<text x="${W-R-4}" y="${y(18.0)-6}" fill="#ffb224" font-size="10" font-family="IBM Plex Mono,monospace" text-anchor="end">climatology disc 18.0</text>`;
+  s+=`<line x1="${L}" y1="${y(15.2)}" x2="${W-R}" y2="${y(15.2)}" stroke="#5ea0ff" stroke-width="1.4" stroke-dasharray="7 5"/>`;
+  s+=`<text x="${W-R-4}" y="${y(15.2)+14}" fill="#5ea0ff" font-size="10" font-family="IBM Plex Mono,monospace" text-anchor="end">climatology val 15.2</text>`;
+  data.forEach((d,i)=>{
+    const gx=L+groupW*i+groupW/2;
+    const bw=Math.min(34,groupW*0.28);
+    [d[1],d[2]].forEach((v,j)=>{
+      const bx=gx-(j?bw/2+3:-bw/2-3), col=hues[i*2+j];
+      s+=`<rect x="${bx.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw}" height="${(T+ph-y(v)).toFixed(1)}" fill="${col}" rx="2" opacity="0.92"/>`;
+      s+=`<text x="${(bx+bw/2).toFixed(1)}" y="${(y(v)-5).toFixed(1)}" fill="${col}" font-size="10" font-family="IBM Plex Mono,monospace" text-anchor="middle">${v.toFixed(1)}</text>`;
+    });
+    s+=`<text x="${gx}" y="${H-24}" fill="#9db0c4" font-size="11" font-weight="600" font-family="Space Grotesk,sans-serif" text-anchor="middle">${d[0]}</text>`;
+    s+=`<text x="${gx}" y="${H-10}" fill="#6d8098" font-size="9" font-family="IBM Plex Mono,monospace" text-anchor="middle">disc · val</text>`;
+  });
+  /* legend */
+  let lx=L;
+  data.forEach((d,i)=>{ [0,1].forEach(j=>{ const col=hues[i*2+j];
+    s+=`<rect x="${lx}" y="${H-6}" width="10" height="6" fill="${col}" rx="1"/><text x="${lx+14}" y="${H-0.5}" fill="#9db0c4" font-size="9" font-family="IBM Plex Mono,monospace">${d[0]} ${j?'val':'disc'}</text>`;
+    lx+=14+34+d[0].length*6; }); });
+  s+='</svg>';
+  return s;
+}
+const DIAL_CARDS=[
+ {id:'H1-QUIET', name:'Quiet floor', status:'PROVISIONAL', mech:'volatility in the instrument\u2019s own bottom tercile while the surface stays calm', wave:'when the count says wave 4 is maturing and this dial is at the floor, the thrust is statistically near — in a window.'},
+ {id:'H4-RENEW', name:'Renewal age', status:'EARNED', mech:'strictly-past days since last |z|≥2 day; short-gap state D≤2', wave:'the market\u2019s own time keeps overruling intuition.'},
+ {id:'H12-SLOWF', name:'Maturity slowf', status:'REGISTERED', mech:'mean activity-clock speed over the formation window of the fresh 60-day extreme', wave:'how OLD is the structure, in the market\u2019s own time.'},
+ {id:'H3-DIV', name:'Slow divergence', status:'DISCOVERY', mech:'fresh 20-day extreme on unusually little work; 1.22 lift disc', wave:'read at wave-5 and C-wave candidates — effort without result.'},
+ {id:'STRUCT-AGE', name:'Structural age', status:'DESCRIPTIVE', mech:'CLOCK-LIB-1 struct_age — days since the last structural extreme (segmentation maturity stand-in)', wave:'the mechanical stand-in for “termination is due”.'}
+];
+function viewDials(){
+  const trigCards=TRIGGERS.map((t,i)=>`<div class="card trig-card" style="--tc:${t.hue}" ${rise(i+2)}>
+    <div style="display:flex;align-items:center;gap:8px"><b style="color:${t.hue}">${esc(t.name)}</b>${t.null?chip('NULL'):''}</div>
+    <div class="mono" style="font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.8">
+      fires ${t.fires} · precision ${t.pd}/${t.pv} · coverage ${t.cov} · lead ${t.lead}</div>
+    <div style="font-size:12.5px;color:var(--txt);margin-top:8px">${esc(t.verdict)}</div></div>`).join('');
+  const dialCards=DIAL_CARDS.map((d,i)=>`<div class="card dial-card" ${rise(i+2)}>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${esc(d.id)} · ${esc(d.name)}</b>${chip(d.status)}</div>
+    <div style="font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.55">${esc(d.mech)}</div>
+    <div class="wave-use">“${esc(d.wave)}”</div></div>`).join('');
+  return `
+  <div class="view-head" ${rise(0)}>
+    <div class="kicker" style="color:var(--amber)">Measured Dials</div>
+    <h1>The measured frontier — and the risk throttle.</h1>
+    <p class="lede">Every number here carries the grade it was earned with. The frontier shows where the warnings live; AVFI's measured job is the risk throttle, nothing else.</p>
+  </div>
+
+  <div class="section-title">Lead-time frontier — precision of triggers vs climatology</div>
+  <div class="card" ${rise(1)}>${frontierSVG()}
+    <p class="mono faint" style="font-size:11px;margin:8px 2px 0">Earliest warnings miss ~40% of events; wide nets say nothing above climatology. There is no free setting on this frontier.</p>
+  </div>
+
+  <div class="section-title">Four triggers</div>
+  <div class="grid-2">${trigCards}</div>
+
+  <div class="section-title">Five dials</div>
+  <div class="grid-auto">${dialCards}</div>
+
+  <div class="section-title">AVFI risk throttle — a working calculator</div>
+  <div class="banner amber" ${rise(2)} style="margin-bottom:12px"><span class="b-tag">AVFI measured job</span>
+  AVFI's measured job: the risk throttle. Weekly divergence/climax timers: NULL on unsealed NQ. Decision cadence Fri close → Mon open. Lookbacks frozen 12w / 8w / 20w. Paper only.</div>
+  <div class="avfi-grid">
+    <div class="card" ${rise(3)}>
+      <div class="d-label">Controls</div>
+      <div class="form-field"><label>Spread sign (AVFI spread)</label>
+        <span class="sgn-toggle" id="av-spread"><button data-av="spread" data-v="1" class="on">≥ 0</button><button data-av="spread" data-v="0">&lt; 0</button></span></div>
+      <div class="form-field"><label>EMA(v2) sign (12-week trend)</label>
+        <span class="sgn-toggle" id="av-ema"><button data-av="ema" data-v="1" class="on">≥ 0</button><button data-av="ema" data-v="0">&lt; 0</button></span></div>
+      <div class="form-field"><label>mom12 — 12-week momentum · <span class="mono" id="av-mom12-lbl">+8.0%</span></label>
+        <input type="range" id="av-mom12" min="-20" max="20" step="0.5" value="8" aria-label="mom12"></div>
+      <div class="form-field"><label>vol8 — 8-week volatility, annualized · <span class="mono" id="av-vol8-lbl">22%</span></label>
+        <input type="range" id="av-vol8" min="5" max="80" step="1" value="22" aria-label="vol8"></div>
+    </div>
+    <div class="card" ${rise(4)}>
+      <div class="d-label">Regime matrix</div>
+      <div class="regime-matrix" id="av-matrix"></div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <div class="out-tile" style="flex:1"><div class="o-v" id="av-t">—</div><div class="o-l">T signal</div></div>
+        <div class="out-tile" style="flex:1"><div class="o-v" id="av-volf">—</div><div class="o-l">volFactor</div></div>
+        <div class="out-tile" style="flex:1"><div class="o-v" id="av-thr">—</div><div class="o-l">throttle</div></div>
+        <div class="out-tile" style="flex:1;border-color:rgba(47,230,195,.5)"><div class="o-v" id="av-u3" style="color:var(--teal)">—</div><div class="o-l">U3 paper size ×</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+  <div class="banner danger" ${rise(5)}><span class="b-tag">Null transfer — forbidden</span>
+  Do not transfer the weekly AVFI null onto the daily dials, and do not transfer the daily dials' provisional support back onto weekly AVFI. Different machines, different resolutions, different verdicts.</div>`;
+}
+const AVFI_STATE={spread:1, ema:1};
+function avfiRegime(spreadPos, emaPos){
+  return spreadPos ? (emaPos?'Momentum up':'Reversal up') : (emaPos?'Reversal down':'Momentum down');
+}
+function avfiCompute(){
+  const mom12=parseFloat($('#av-mom12')?$('#av-mom12').value:'8');
+  const vol8=parseFloat($('#av-vol8')?$('#av-vol8').value:'22');
+  const r=avfiPure(AVFI_STATE.spread, AVFI_STATE.ema, mom12, vol8);
+  r.mom12=mom12; r.vol8=vol8;
+  return r;
+}
+const REGIME_HUE={'Momentum up':'#2fe6c3','Reversal up':'#5ea0ff','Reversal down':'#ff4d5e','Momentum down':'#ffb224'};
+function wireAVFI(){
+  const matrix=$('#av-matrix'); if(!matrix) return;
+  const order=['Momentum up','Reversal up','Reversal down','Momentum down'];
+  matrix.innerHTML=order.map(r=>`<div class="regime-cell" data-regime="${r}" style="--rc:${REGIME_HUE[r]}">${r}</div>`).join('');
+  $$('#av-spread button').forEach(b=>b.addEventListener('click',()=>{ AVFI_STATE.spread=+b.dataset.v; $$('#av-spread button').forEach(x=>x.classList.toggle('on',x===b)); avfiRender(); }));
+  $$('#av-ema button').forEach(b=>b.addEventListener('click',()=>{ AVFI_STATE.ema=+b.dataset.v; $$('#av-ema button').forEach(x=>x.classList.toggle('on',x===b)); avfiRender(); }));
+  $('#av-mom12').addEventListener('input',avfiRender);
+  $('#av-vol8').addEventListener('input',avfiRender);
+  avfiRender();
+}
+function avfiRender(){
+  const r=avfiCompute();
+  $$('#av-matrix .regime-cell').forEach(c=>c.classList.toggle('active',c.dataset.regime===r.regime));
+  const t=$('#av-t'); t.textContent=r.tLong?'LONG':'FLAT'; t.style.color=r.tLong?'var(--teal)':'var(--faint)';
+  $('#av-volf').textContent=r.volFactor.toFixed(2);
+  $('#av-thr').textContent=r.throttle.toFixed(2);
+  $('#av-u3').textContent=r.u3.toFixed(2);
+  $('#av-mom12-lbl').textContent=(r.mom12>=0?'+':'')+r.mom12.toFixed(1)+'%';
+  $('#av-vol8-lbl').textContent=r.vol8.toFixed(0)+'%';
+}
+
+/* ================= UNIFICATION ================= */
+function meterIndex(){
+  const c={}; STATUS_ORDER.forEach(s=>c[s]=0);
+  S.ledger.forEach(r=>{ if(c[r.status]!==undefined) c[r.status]++; });
+  const total=S.ledger.length||1;
+  const w={EARNED:3,PROVISIONAL:2,DISCOVERY:1.5,DESCRIPTIVE:0.5,REGISTERED:0,OPEN:0,NULL:0,KILLED:0};
+  const num=STATUS_ORDER.reduce((s,st)=>s+(c[st]||0)*w[st],0);
+  return {c, total:S.ledger.length, index: num/(total*3)*100};
+}
+function gateRow(cls, ico, name, desc){ return `<div class="gate-row ${cls}"><span class="gate-ico">${ico}</span><div><div class="g-name">${name}</div><div class="g-desc">${desc}</div></div></div>`; }
+function cites(fam, extra){
+  let rows=S.ledger.filter(r=>r.family===fam);
+  if(extra) rows=rows.filter(extra);
+  return rows.slice(0,6).map(r=>`<button class="cite-chip" data-action="cite-open" data-id="${esc(r.id)}">${esc(r.id)}</button>`).join('');
+}
+function viewUni(){
+  const m=meterIndex();
+  const segs=STATUS_ORDER.map(st=>{
+    const n=m.c[st]||0; if(!n) return '';
+    return `<div class="meter-seg" style="width:${(n/m.total*100).toFixed(2)}%;background:${STATUS[st].color}" title="${STATUS[st].label}: ${n}"></div>`;
+  }).join('');
+  const legend=STATUS_ORDER.map(st=>{ const n=m.c[st]||0; if(!n) return '';
+    return `<span><span class="sw" style="background:${STATUS[st].color}"></span>${STATUS[st].label} ${n}</span>`; }).join('');
+  const cd=countdownText();
+  const earnedFams=new Set(S.ledger.filter(r=>r.status==='EARNED').map(r=>r.family));
+  const cross=S.ledger.filter(r=>['EARNED','PROVISIONAL','DISCOVERY'].includes(r.status)&&(r.classes||[]).length>=2).length;
+  const h14=byId('H14-EWDIR'); const unprimed=byId('UNPRIMED');
+  const gates=
+    gateRow(earnedFams.size>=3?'pass':'wait', earnedFams.size>=3?'✓':'…', 'G1 · ≥3 families EARNED',
+      earnedFams.size>=3?`Pass — ${earnedFams.size} distinct families EARNED (${[...earnedFams].join(', ')}).`:`Waiting — ${earnedFams.size} of 3 distinct EARNED families (${[...earnedFams].join(', ')||'none'}).`) +
+    gateRow(cross>=4?'pass':'wait', cross>=4?'✓':'…', 'G2 · Replication across ≥2 asset classes',
+      cross>=4?`Pass — ${cross} findings span ≥2 classes at EARNED/PROVISIONAL/DISCOVERY.`:`Waiting — ${cross} of 4 multi-class findings at EARNED/PROVISIONAL/DISCOVERY.`) +
+    (cd.due
+      ? gateRow('lock','◆','G3 · Sealed forward scoring P1','DUE — scoring is the top obligation. No gate may pass itself. Never auto-passes.')
+      : gateRow('lock','🔒','G3 · Sealed forward scoring P1',`LOCKED — live countdown: <span class="mono" data-countdown>${esc(cd.txt)}</span>. Sealed until 2026-12-15T00:00:00Z; never auto-passes.`)) +
+    gateRow(unprimed&&unprimed.status==='OPEN'?'openp':'pass', unprimed&&unprimed.status==='OPEN'?'∞':'✓', 'G4 · The unprimed class accounted',
+      unprimed&&unprimed.status==='OPEN'?'Permanently OPEN while UNPRIMED is OPEN — 41–51% of exceptional days arrive unprimed; closes only with a measured information-layer variable.':'UNPRIMED no longer OPEN.') +
+    gateRow(h14&&h14.status==='EARNED'?'pass':'lock', h14&&h14.status==='EARNED'?'✓':'🔒', 'G5 · Direction use-block',
+      h14&&h14.status==='EARNED'?'H14-EWDIR EARNED — direction column lawful.':'LOCKED while H14-EWDIR ≠ EARNED. No direction column until the forward ledger earns one.');
+  const earnedN=S.ledger.filter(r=>r.status==='EARNED').length;
+  const provN=S.ledger.filter(r=>r.status==='PROVISIONAL').length;
+  const recEntries=S.record.map(e=>`<div class="rec-entry"><span class="r-t">${esc(e.t)}</span><span class="r-ses">${esc(e.ses)}</span><span class="rec-type">${esc(e.type)}</span><span>${esc(e.text)}</span></div>`).join('');
+  return `
+  <div class="view-head" ${rise(0)}>
+    <div class="kicker" style="color:var(--paper)">Unification</div>
+    <h1>The theory, accumulating.</h1>
+    <p class="lede">Findings accumulate here toward a standard theory. Nothing is earned before the sealed ledger speaks. The meter below is descriptive bookkeeping of the record — it is not a probability of truth.</p>
+  </div>
+
+  <div class="section-title">Assembly meter — live from the ledger</div>
+  <div class="card" ${rise(1)}>
+    <div class="meter">${segs}</div>
+    <div class="meter-legend">${legend}</div>
+    <p style="margin:10px 0 0;font-size:13px">Assembly index <b class="mono" style="color:var(--teal)">${m.index.toFixed(1)}%</b> <span class="mono faint" style="font-size:11px">(earned×3 + provisional×2 + discovery×1.5 + descriptive×0.5) / (total×3)</span><br>
+    <span class="mono" style="font-size:11px;color:var(--amber)">Descriptive bookkeeping of the record. NOT a probability of truth.</span></p>
+  </div>
+
+  <div class="section-title">Three-layer evidence ledger</div>
+  <div class="div3">
+    <div class="card" ${rise(2)} style="border-color:rgba(47,230,195,.45)"><h3 style="margin:0 0 6px;color:var(--teal)">Earned machinery</h3><div class="k-value" style="font-size:26px;font-weight:700">${earnedN}</div><p class="dim" style="font-size:12.5px;margin:4px 0 0">findings at EARNED grade — the only machinery that may speak in numbers.</p></div>
+    <div class="card" ${rise(3)} style="border-color:rgba(255,178,36,.45)"><h3 style="margin:0 0 6px;color:var(--amber)">Provisional structures</h3><div class="k-value" style="font-size:26px;font-weight:700">${provN}</div><p class="dim" style="font-size:12.5px;margin:4px 0 0">supported-provisional — windows and bands, never dates.</p></div>
+    <div class="card" ${rise(4)} style="border-color:rgba(169,127,255,.5)"><h3 style="margin:0 0 6px;color:var(--violet)">Sealed proof objects</h3><div class="k-value" style="font-size:26px;font-weight:700">P1 · P2</div><p class="dim" style="font-size:12.5px;margin:4px 0 0">${cd.due?'DUE — run scoring.':'sealed, unspent until due ('+esc(cd.txt.toLowerCase())+'), then “DUE — run scoring”.'}</p></div>
+  </div>
+
+  <div class="section-title">Gates to a unifying theory</div>
+  <div ${rise(5)}>${gates}</div>
+
+  <div class="section-title">The book — four chapters, live citations</div>
+  <div class="chapter" ${rise(6)}>
+    <h3>I. Storms, not lightning</h3>
+    <p>Exceptional moves are preceded by measurable loading, and the yardstick is never a raw percentage: what counts as a big day for this instrument is read from its own history. The clocks replicate — the market keeps its own calendar — and every hypothesis must beat the frozen climatology table at its own resolution before it may speak.</p>
+    <div class="cite-chips">${cites('validation')}${cites('clocks')}</div>
+    <div class="kill-line">What would kill this chapter: definition drift in the exceptionality yardstick, or any claim that fails to beat its own base rates.</div>
+  </div>
+  <div class="chapter" ${rise(7)}>
+    <h3>II. The quiet phase</h3>
+    <p>The slow grind is the measured primer. Formations that develop slowly and quietly into new territory carry higher forward exceptional rates than the fast crowd — the largest margin in the programme's event studies, robust at z −9.21. Compression is rare, and rare combinations cause rare outcomes: at full load the window probability doubles, in a window of 1–21 bars, never on a date.</p>
+    <div class="cite-chips">${cites('compression')}${cites('structure')}</div>
+    <div class="kill-line">What would kill this chapter: a sign flip on the sealed forward split, or the quiet dial proven a self-referential artifact.</div>
+  </div>
+  <div class="chapter" ${rise(8)}>
+    <h3>III. The humbling</h3>
+    <p>The flags lost to the own-habit league table — head-to-head, on every class and every split, confirmed by an independent re-run. Magnitude was tested twice and killed twice: the fuse carries no size message, and climatology is the terminal answer. Rank by habit first; the flags tell you when inside the rank group, not which above it.</p>
+    <div class="cite-chips">${cites('ranking')}${cites('physics',r=>r.status==='KILLED')}</div>
+    <div class="kill-line">What would kill this chapter: a pre-registered ranker that beats own-habit on the sealed forward split, or a revived magnitude claim with a new number.</div>
+  </div>
+  <div class="chapter" ${rise(9)}>
+    <h3>IV. The unprimed half</h3>
+    <p>41–51% of exceptional days arrive with no price-volume warning at all — 15 of 17 macro and news legs. The hiding is the edge: abstention is a named output state, never free-text hedging, and the class routes to the absent information layer. The common mode clusters events across the whole market on a handful of dates.</p>
+    <div class="cite-chips">${cites('physics',r=>r.status==='OPEN')}${cites('cross-market')}</div>
+    <div class="kill-line">What would kill this chapter: only a measured, pre-registered information-layer variable that accounts for the unprimed class.</div>
+  </div>
+
+  <div class="section-title">Honest negatives</div>
+  <div class="card" ${rise(10)} style="border-color:rgba(255,77,94,.4)"><ul class="honest-neg" style="margin:0;padding-left:18px">
+    <li>H8 magnitude conditioning KILLED twice — climatology is the terminal answer for size.</li>
+    <li>Weekly AVFI divergence/climax timers tested NULL on unsealed NQ.</li>
+    <li>Loaded-flag composite lost head-to-head to own-habit on every class and split.</li>
+    <li>T2 relative-volume trigger sits below climatology standalone — a relabeled base rate.</li>
+    <li>No scale-invariance claim is licensed by the efficiency curve (~1/√H is description only).</li>
+    <li>No direction column, no magnitude column — nobody owns size; windows, never dates.</li>
+  </ul></div>
+
+  <div class="section-title">Record log — append-only</div>
+  <div class="card" ${rise(11)}>
+    <div class="record-log" id="record-log">${recEntries}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <input id="rec-text" style="flex:1;min-width:200px" placeholder="Append entry to the record…" aria-label="Record entry text">
+      <select id="rec-type" aria-label="Record entry type"><option>DESK</option><option>MEASURED</option><option>REGISTERED</option><option>SEALED</option><option>LEDGER</option></select>
+      <button class="btn" data-action="rec-append">Append entry</button>
+    </div>
+    <p class="mono faint" style="font-size:10.5px;margin:8px 2px 0">No edit, no delete on existing entries — programme law. Every ledger mutation auto-appends a LEDGER entry here.</p>
+  </div>`;
+}
+function wireRecordForm(){
+  const inp=$('#rec-text');
+  if(inp) inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); appendRecord(); } });
+}
+function appendRecord(){
+  const inp=$('#rec-text'); if(!inp) return;
+  const text=inp.value.trim(); if(!text) return;
+  const type=$('#rec-type').value;
+  audit(type, text);
+  inp.value='';
+  render();
+  const log=$('#record-log'); if(log) log.scrollTop=log.scrollHeight;
+  toast('Appended '+type+' entry to the record');
+}
+
+/* ================= import / export ================= */
+function avfiPure(spreadPos,emaPos,mom12,vol8){
+  const regime = avfiRegime(!!spreadPos, !!emaPos);
+  const tLong = mom12>0;
+  const volFactor = Math.min(1, 0.20/(vol8/100));
+  const throttle = regime==='Reversal down'?0.5:1;
+  return {regime, tLong, volFactor, throttle, u3: tLong?volFactor*throttle:0};
+}
+function download(name, text, mime){
+  const b=new Blob([text],{type:mime||'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },400);
+}
+function exportJSON(){
+  const asofC=WATCH.filter(w=>w.klass==='crypto').map(w=>w.asof).sort().pop()||'';
+  const asofE=WATCH.filter(w=>w.klass==='equities').map(w=>w.asof).sort().pop()||'';
+  const payload={
+    schema:'smh.console.v1', generated_utc:nowISO(),
+    asof:{crypto:asofC, equities:asofE},
+    ledger:S.ledger, watch:WATCH,
+    series: SERIES||{},
+    triggers:TRIGGERS.map(t=>({id:t.id, fires:t.fires, precision_disc:t.pd, precision_val:t.pv, coverage:t.cov, lead:t.lead})),
+    sealed:{p1_unlock_utc:'2026-12-15T00:00:00Z', spent:false}
+  };
+  download('smh-ledger-export.json', JSON.stringify(payload,null,2));
+  toast('Exported ledger JSON (smh.console.v1)');
+}
+function validateImport(obj){
+  if(!obj || typeof obj!=='object') return 'root is not an object';
+  if(obj.schema!=='smh.console.v1') return 'missing/invalid key: schema (expected "smh.console.v1")';
+  if(!Array.isArray(obj.ledger)) return 'missing key: ledger (array required)';
+  if(!Array.isArray(obj.watch)) return 'missing key: watch (array required)';
+  return null;
+}
+function applyImport(obj){
+  const snap=snapshot();
+  S.ledger=obj.ledger.map(r=>({
+    id:String(r.id||'IMP'), title:String(r.title||''), family:String(r.family||'physics'),
+    status: STATUS[r.status]?r.status:'DESCRIPTIVE', classes:Array.isArray(r.classes)?r.classes:[],
+    effect:String(r.effect||''), mech:String(r.mech||''), kill:String(r.kill||''),
+    wave:String(r.wave||''), ses:String(r.ses||'PIPELINE'), date:String(r.date||'')
+  }));
+  WATCH=obj.watch.map(w=>({
+    id:String(w.id||''), name:String(w.name||w.id||''), klass:String(w.klass||''), asof:String(w.asof||''),
+    b2:+w.b2||0, quiet:!!w.quiet, young:!!w.young, slow:!!w.slow, div:!!w.div, effort:!!w.effort,
+    seed:+w.seed||1, home:w.id==='NQ1!', caveat:String(w.caveat||'')
+  }));
+  SERIES = (obj.series && Array.isArray(obj.series['NQ1!'])) ? obj.series : null;
+  EW_CACHE=null;
+  const asof = obj.asof && obj.asof.crypto ? obj.asof.crypto : todayISO();
+  SERIES_PROV = SERIES ? `PIPELINE DATA · as-of ${asof} · generated ${obj.generated_utc||'?'}` : 'SEEDED DEMONSTRATION SERIES · mulberry32(20261203) · as-of 2026-11-27';
+  S.sel.clear(); save();
+  audit('LEDGER','Imported pipeline snapshot '+(obj.generated_utc||nowISO()));
+  render();
+  undoableToast('Imported pipeline snapshot '+(obj.generated_utc||''), snap, 'prior state');
+}
+
+/* ================= event delegation ================= */
+let dragId=null;
+function confirmSaveView(){
+  const inp=$('#sv-name'); if(!inp) return;
+  const name=inp.value.trim();
+  if(!name){ inp.focus(); return; }
+  const f=S.filters;
+  const v={id:'cv'+Date.now(), name, q:f.q, status:Array.from(f.status), family:f.family, klass:f.klass, sort:f.sort};
+  S.customViews.push(v);
+  S.filters.viewId=v.id;
+  audit('DESK','Saved view "'+name+'"');
+  save(); render();
+  toast('Saved view "'+name+'"');
+}
+document.addEventListener('click', e=>{
+  const el=e.target.closest('[data-action]');
+  if(!el) return;
+  const a=el.dataset.action, id=el.dataset.id;
+  switch(a){
+    case 'register': openDrawer('finding',{mode:'new'}); break;
+    case 'drawer-help': openDrawer('help',{}); break;
+    case 'export-json': exportJSON(); break;
+    case 'import-json': $('#import-file').click(); break;
+    case 'restore-seed': {
+      const snap=snapshot();
+      S.record=clone(SEED_RECORD);
+      audit('DESK','Record restored to seed snapshot (CONV-73)');
+      save(); render();
+      undoableToast('Record restored to seed snapshot', snap, 'record');
+      break;
+    }
+    case 'drawer-close': closeDrawer(); break;
+    case 'drawer-edit': if(S.drawer){ S.drawer.mode='edit'; renderDrawer(); } break;
+    case 'drawer-view': if(S.drawer){ S.drawer.mode='view'; renderDrawer(); } break;
+    case 'drawer-save': saveFindingForm(); break;
+    case 'drawer-delete': if(S.drawer&&S.drawer.id) deleteFinding(S.drawer.id); break;
+    case 'cls-toggle': el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); break;
+    case 'watch-sort': S.watchSort=el.dataset.v; save(); render(); break;
+    case 'open-inst': openDrawer('inst',{id}); break;
+    case 'goto-ew': closeDrawer(); location.hash='#ew'; break;
+    case 'ew-toggle': EW_OV[el.dataset.ov]=!EW_OV[el.dataset.ov]; render(); break;
+    case 'ew-range': ewRange=+el.dataset.n; render(); break;
+    case 'ew-export': {
+      const svg=$('#ew-svg'); if(!svg) break;
+      const cloneSvg=svg.cloneNode(true);
+      cloneSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+      cloneSvg.setAttribute('width','920'); cloneSvg.setAttribute('height','380');
+      const str=new XMLSerializer().serializeToString(cloneSvg);
+      download('smh-ew-chart.svg', str, 'image/svg+xml');
+      toast('Exported current chart SVG');
+      break;
+    }
+    case 'proto-prev': S.protoStep=Math.max(0,S.protoStep-1); render(); break;
+    case 'proto-next': S.protoStep=Math.min(6,S.protoStep+1); render(); break;
+    case 'proto-log': {
+      const nq=watchById('NQ1!'); const a=nq?loadOf(nq):0; const st=nq?stateOf(nq):'DORMANT';
+      const pos=PROTO_POS[S.protoPos]||PROTO_POS.w4;
+      const rid=nextEwId();
+      S.ledger.unshift({id:rid, title:`Weekly reading — NQ1! — ${pos.label} — A=${a} ${st}`,
+        family:'EW adjunct', status:'DESCRIPTIVE', classes:['equities'],
+        effect:`A=${a} ${st}; window band 14–27% (provisional, 1–21 bars); no direction, no size`,
+        mech:`Seven-step weekly protocol, position "${pos.label}"; dials ${pos.dials.join(', ')}`,
+        kill:'Context grade only; carries no predictive claim.',
+        wave:'Context annotation for the weekly count; never feeds a computed statistic.',
+        ses:'MAIN-CONV-73', date:todayISO()});
+      audit('LEDGER','Logged EW reading '+rid);
+      save(); render();
+      toast('Logged '+rid+' — appears in Ledger and Unification');
+      break;
+    }
+    case 'chip-status': {
+      const st=el.dataset.s;
+      if(S.filters.status.has(st)) S.filters.status.delete(st); else S.filters.status.add(st);
+      S.filters.viewId=''; render(); break;
+    }
+    case 'apply-view': {
+      const v=allViews().find(x=>x.id===id); if(!v) break;
+      S.filters={q:v.q||'', status:new Set(v.status||[]), family:v.family||'', klass:v.klass||'', sort:v.sort||'manual', viewId:v.id};
+      render(); break;
+    }
+    case 'del-view': {
+      const snap=snapshot();
+      const v=S.customViews.find(x=>x.id===id); if(!v) break;
+      S.customViews=S.customViews.filter(x=>x.id!==id);
+      if(S.filters.viewId===id) S.filters.viewId='';
+      audit('DESK','Deleted saved view "'+v.name+'"');
+      save(); render();
+      undoableToast('Deleted view "'+v.name+'"', snap, 'view "'+v.name+'"');
+      break;
+    }
+    case 'save-view': {
+      const slot=$('#save-view-slot'); if(!slot) break;
+      slot.innerHTML=`<div class="bulk-bar" style="border-color:var(--line2)"><span class="mono" style="font-size:11px">VIEW NAME</span>
+        <input id="sv-name" placeholder="e.g. Crypto kill wall" aria-label="View name" style="min-width:200px">
+        <button class="btn" data-action="sv-confirm">Save</button>
+        <button class="btn-ghost" data-action="sv-cancel">Cancel</button></div>`;
+      $('#sv-name').focus(); break;
+    }
+    case 'sv-confirm': confirmSaveView(); break;
+    case 'sv-cancel': { const s=$('#save-view-slot'); if(s) s.innerHTML=''; break; }
+    case 'clear-filters': S.filters={q:'',status:new Set(),family:'',klass:'',sort:'manual',viewId:''}; render(); break;
+    case 'row-open': if(!e.target.closest('button,input,select,a')) openDrawer('finding',{id,mode:'view'}); break;
+    case 'row-move': e.stopPropagation(); moveRecord(id, el.dataset.dir); break;
+    case 'bulk-apply': {
+      const st=($('[data-field="bulk-status"]')||{}).value||'EARNED';
+      const ids=Array.from(S.sel);
+      ids.forEach(x=>{ const r=byId(x); if(r){ r.status=st; audit('LEDGER','Amended '+x+' → '+STATUS[st].label); } });
+      save(); render();
+      toast('Applied '+STATUS[st].label+' to '+ids.length+' findings');
+      break;
+    }
+    case 'bulk-delete': {
+      const snap=snapshot();
+      const ids=Array.from(S.sel);
+      S.ledger=S.ledger.filter(r=>!S.sel.has(r.id));
+      ids.forEach(x=>audit('LEDGER','Deleted '+x));
+      S.sel.clear(); save(); render();
+      undoableToast('Deleted '+ids.length+' findings', snap, ids.length+' findings');
+      break;
+    }
+    case 'bulk-clear': S.sel.clear(); render(); break;
+    case 'cite-open': openDrawer('finding',{id,mode:'view'}); break;
+    case 'rec-append': appendRecord(); break;
+  }
+});
+document.addEventListener('change', e=>{
+  const el=e.target.closest('[data-action]');
+  if(el && (el.dataset.action==='sel-toggle')){
+    if(el.checked) S.sel.add(el.dataset.id); else S.sel.delete(el.dataset.id);
+    render(); return;
+  }
+  if(el && el.dataset.action==='sel-all'){
+    const rows=filteredLedger();
+    const all=rows.length && rows.every(r=>S.sel.has(r.id));
+    if(all) rows.forEach(r=>S.sel.delete(r.id)); else rows.forEach(r=>S.sel.add(r.id));
+    render(); return;
+  }
+  const f=e.target.closest('[data-field]');
+  if(!f) return;
+  const k=f.dataset.field, v=f.value;
+  if(k==='filter-family'){ S.filters.family=v; S.filters.viewId=''; render(); }
+  else if(k==='filter-class'){ S.filters.klass=v; S.filters.viewId=''; render(); }
+  else if(k==='filter-sort'){ S.filters.sort=v; S.filters.viewId=''; render(); }
+  else if(k==='proto-pos'){ S.protoPos=v; save(); render(); }
+});
+document.addEventListener('input', e=>{
+  const f=e.target.closest('[data-field="filter-q"]');
+  if(!f) return;
+  S.filters.q=f.value; S.filters.viewId='';
+  const len=f.value.length;
+  render();
+  const el=$('.toolbar .search');
+  if(el){ el.focus(); try{ el.setSelectionRange(len,len); }catch(_){} }
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && S.drawer){ closeDrawer(); return; }
+  if(e.key==='Enter' && e.target && e.target.id==='sv-name'){ e.preventDefault(); confirmSaveView(); }
+  if(e.key==='Enter' && e.target && e.target.classList && e.target.classList.contains('sv-chip')){
+    const id=e.target.dataset.id; const v=allViews().find(x=>x.id===id);
+    if(v){ S.filters={q:v.q||'', status:new Set(v.status||[]), family:v.family||'', klass:v.klass||'', sort:v.sort||'manual', viewId:v.id}; render(); }
+  }
+});
+/* HTML5 drag reorder */
+document.addEventListener('dragstart', e=>{
+  const tr=e.target.closest('tr[data-id]');
+  if(tr){ dragId=tr.dataset.id; e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain',dragId); }catch(_){} }
+});
+document.addEventListener('dragover', e=>{
+  const tr=e.target.closest('#ledger-body tr[data-id]');
+  if(!tr || !dragId) return;
+  e.preventDefault();
+  $$('#ledger-body tr').forEach(r=>r.classList.remove('ins-before','ins-after'));
+  const r=tr.getBoundingClientRect();
+  tr.classList.add(e.clientY < r.top + r.height/2 ? 'ins-before' : 'ins-after');
+});
+document.addEventListener('drop', e=>{
+  const tr=e.target.closest('#ledger-body tr[data-id]');
+  if(!tr || !dragId) return;
+  e.preventDefault();
+  const r=tr.getBoundingClientRect();
+  const before=e.clientY < r.top + r.height/2;
+  dragReorder(dragId, tr.dataset.id, before);
+  dragId=null;
+});
+document.addEventListener('dragend', ()=>{
+  dragId=null;
+  $$('#ledger-body tr').forEach(r=>r.classList.remove('ins-before','ins-after'));
+});
+$('#veil').addEventListener('click', closeDrawer);
+$('#import-file').addEventListener('change', e=>{
+  const file=e.target.files[0]; e.target.value='';
+  if(!file) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let obj=null;
+    try{ obj=JSON.parse(rd.result); }catch(_){ toast('Import failed: file is not valid JSON', {danger:true}); return; }
+    const err=validateImport(obj);
+    if(err){ toast('Import rejected — '+err, {danger:true}); return; }
+    applyImport(obj);
+  };
+  rd.readAsText(file);
+});
+
+/* ================= init ================= */
+load();
+renderRail();
+routeFromHash();
+tickCountdown();
+cdTimer=setInterval(tickCountdown,1000);
+window.addEventListener('hashchange', routeFromHash);
+window.__smh={ get S(){return S;}, get WATCH(){return WATCH;}, setTab, weeklySeries, meterIndex, countdownText, filteredLedger, loadOf, stateOf, avfiPure, mulberry32, validateImport, applyImport, exportJSON, moveRecord, dragReorder, deleteFinding, P1_TARGET, LS_KEY };
+</script>
+</body>
+</html>
